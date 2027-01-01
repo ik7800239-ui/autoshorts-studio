@@ -1,4 +1,4 @@
-import { cors, dispatchGithubPipeline, json, readBody, requireUser, sbFetch } from "./_lib/core.js";
+import { cors, dispatchWorker, json, readBody, requireUser, sbFetch } from "./_lib/core.js";
 
 const TOOL_DECLARATIONS = [
   {
@@ -10,6 +10,8 @@ const TOOL_DECLARATIONS = [
         type: "object",
         properties: {
           topic: { type: "string", description: "Topic or GitHub repo URL" },
+          video_mode: { type: "string", enum: ["motion_cards", "ai_story_cinema", "chat_whatsapp", "stock_broll", "ai_video_api", "claude_skills"] },
+          mood: { type: "string", enum: ["cinematic_dark", "horror_dark", "cinematic_gold", "neon_cyber", "warm_story"] },
           lang: { type: "string", enum: ["auto", "hi", "en"] },
           theme: { type: "string", enum: ["auto", "dark_neon", "light_blueprint"] },
           platforms: { type: "array", items: { type: "string", enum: ["youtube", "instagram", "facebook", "tiktok"] } },
@@ -96,10 +98,14 @@ async function executeTool(user, name, args) {
       },
     });
     const job = Array.isArray(jobRows) ? jobRows[0] : jobRows;
-    const disp = await dispatchGithubPipeline({
+    const disp = await dispatchWorker({
       lang: job.lang,
       theme: job.theme,
+      video_mode: args.video_mode || "motion_cards",
+      mood: args.mood || "cinematic_dark",
       topic_override: job.topic,
+      platforms: (job.platforms || ["youtube"]).join(","),
+      upload_mode: job.upload_mode || "preview_approve",
       privacy: job.upload_mode === "auto_upload" ? "public" : "unlisted",
       dry_run: job.upload_mode === "preview_approve",
     });
