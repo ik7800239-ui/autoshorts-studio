@@ -1,0 +1,129 @@
+name: Daily 3-Agent Shorts Pipeline
+
+on:
+  schedule:
+    # 08:00 IST daily (02:30 UTC)
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+    inputs:
+      lang:
+        description: "Narration language"
+        required: false
+        default: "auto"
+        type: choice
+        options: [auto, hi, en]
+      theme:
+        description: "Visual motion theme"
+        required: false
+        default: "auto"
+        type: choice
+        options: [auto, dark_neon, light_blueprint]
+      topic_override:
+        description: "Optional GitHub repo URL or custom topic"
+        required: false
+        default: ""
+        type: string
+      privacy:
+        description: "YouTube privacy status"
+        required: false
+        default: "public"
+        type: choice
+        options: [public, unlisted, private]
+      dry_run:
+        description: "Skip YouTube upload (render & save only)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  run_pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+      GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+      GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+      YOUTUBE_PRIVACY: ${{ github.event.inputs.privacy || 'public' }}
+      CLAUDE_ANIM_SKILLS_DIR: ${{ github.workspace }}/vendor/claude-animation-skills
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install system deps (FFmpeg & Noto Bold fonts)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-liberation >/dev/null
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip -q
+          pip install -r requirements.txt -q
+
+      - name: Optional claude-animation-skills cache
+        uses: actions/cache@v4
+        with:
+          path: vendor/claude-animation-skills
+          key: claude-anim-skills-v1
+
+      - name: Fetch artemnovitckii/claude-animation-skills (MIT)
+        run: |
+          if [ ! -d "vendor/claude-animation-skills/skills" ]; then
+            mkdir -p vendor
+            git clone --depth 1 https://github.com/artemnovitckii/claude-animation-skills.git vendor/claude-animation-skills || true
+          fi
+
+      - name: Agent 1 — Research trending topic & write emotional script
+        run: |
+          python3 agents/research_agent.py \
+            --lang "${{ github.event.inputs.lang || 'auto' }}" \
+            --theme "${{ github.event.inputs.theme || 'auto' }}" \
+            --topic "${{ github.event.inputs.topic_override || '' }}" \
+            --out "out/jobs/today.json"
+
+      - name: Agent 2 — Build emotional voiceover & 1080x1920 MP4
+        run: |
+          python3 agents/video_builder_agent.py \
+            --job "out/jobs/today.json" \
+            --out-dir "out/ready" \
+            --export-web-demo
+
+      - name: Agent 3 — Upload to YouTube & update dashboard state
+        run: |
+          META="$(ls -t out/ready/*.meta.json | head -n 1)"
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            python3 agents/upload_agent.py --meta "$META" --privacy "${{ env.YOUTUBE_PRIVACY }}" --dry-run
+          else
+            python3 agents/upload_agent.py --meta "$META" --privacy "${{ env.YOUTUBE_PRIVACY }}"
+          fi
+
+      - name: Upload rendered Short artifact (30-day backup)
+        uses: actions/upload-artifact@v4
+        with:
+          name: autoshorts-${{ github.run_number }}
+          path: |
+            out/ready/*.mp4
+            out/ready/*.jpg
+            out/ready/*.meta.json
+          retention-days: 30
+
+      - name: Commit updated history & dashboard state
+        run: |
+          git config user.name "AutoShorts Bot"
+          git config user.email "bot@autoshorts.local"
+          git add state/history.json web/data/pipeline_state.json web/media/ || true
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(pipeline): daily short run #${{ github.run_number }}"
+            git push
+          fi
