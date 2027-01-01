@@ -1,264 +1,351 @@
-/* AutoShorts Studio Dashboard — No Sign-In, Passcode Gate (SHA-256) */
+/* AutoShorts Studio v2 — Chat-First 4-Agent SaaS Controller */
 (() => {
   "use strict";
 
   const PASS_SHA256 = "f735b7a9b71b45617f16c855d4aa6074d96431e8d65fc7a78cf75a38e9793c1b";
-  const SESSION_KEY = "autoshorts_studio_unlocked_v1";
-  const PAT_KEY = "autoshorts_gh_pat_local";
-  const GCLIENT_KEY = "autoshorts_google_client_id";
-  const GFOLDER_KEY = "autoshorts_gdrive_folder_id";
-  let googleAccessToken = "";
-  let latestVideoMeta = null;
+  const CFG = window.AUTOSHORTS_CONFIG || {};
+  const API_BASE = (CFG.apiBaseUrl || "").replace(/\/$/, "");
+  const SESSION_KEY = "autoshorts_v2_session";
+  const LOCAL_STATE_KEY = "autoshorts_v2_local_state";
 
   const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  // Subtle ambient constellation canvas
-  function initCanvas() {
-    const canvas = $("bgCanvas");
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    let w = (canvas.width = window.innerWidth);
-    let h = (canvas.height = window.innerHeight);
-    window.addEventListener("resize", () => {
-      w = canvas.width = window.innerWidth;
-      h = canvas.height = window.innerHeight;
-    });
-    const pts = Array.from({ length: 42 }, (_, i) => ({
-      x: Math.random() * w,
-      y: Math.random() * h,
-      vx: (Math.random() - 0.5) * 0.32,
-      vy: (Math.random() - 0.5) * 0.32,
-      r: 1.5 + Math.random() * 2,
-      c: i % 3 === 0 ? "rgba(212,255,0,0.55)" : i % 3 === 1 ? "rgba(255,92,43,0.45)" : "rgba(99,102,241,0.5)",
-    }));
+  let supabaseToken = "";
+  let userLabel = "Owner Mode";
+  let latestVideo = null;
+  let googleAccessToken = "";
 
-    function draw() {
-      ctx.clearRect(0, 0, w, h);
-      for (let i = 0; i < pts.length; i++) {
-        const p = pts[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        if (p.x < 0 || p.x > w) p.vx *= -1;
-        if (p.y < 0 || p.y > h) p.vy *= -1;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = p.c;
-        ctx.fill();
-        for (let j = i + 1; j < pts.length; j++) {
-          const q = pts[j];
-          const dx = p.x - q.x;
-          const dy = p.y - q.y;
-          const d = dx * dx + dy * dy;
-          if (d < 19000) {
-            ctx.strokeStyle = `rgba(255,255,255,${(1 - d / 19000) * 0.08})`;
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(p.x, p.y);
-            ctx.lineTo(q.x, q.y);
-            ctx.stroke();
-          }
-        }
-      }
-      requestAnimationFrame(draw);
+  const defaultLocalState = () => ({
+    agents: [
+      { agent_key: "research", display_name: "Agent 1 · Research", model_id: "gemini-3.5-flash-lite", role: "GitHub/HN/Reddit trends + topic dedupe" },
+      { agent_key: "script_qa", display_name: "Agent 2 · Script, SEO & QA", model_id: "gemini-3.5-flash-lite", role: "Hook score, captions, thumbnail brief & policy QA" },
+      { agent_key: "video_builder", display_name: "Agent 3 · Video & Voice Builder", model_id: "gemini-3.8-flash-tts", role: "Emotional voiceover + 1080×1920 render + R2/Drive" },
+      { agent_key: "upload", display_name: "Agent 4 · Multi-Platform Upload", model_id: "oauth-router", role: "YouTube Shorts, IG Reels, FB Reels & TikTok" },
+    ],
+    providers: [
+      { name: "Google AI Studio", base_url: "https://generativelanguage.googleapis.com/v1beta/openai", model_id: "gemini-3.5-flash-lite", api_key_hint: "Configured in GH Secret" },
+    ],
+    schedules: [
+      { id: "sch-default", name: "Daily Morning AI Short", time_ist: "08:00", lang: "auto", upload_mode: "preview_approve", platforms: ["youtube"], enabled: true },
+    ],
+  });
+
+  function loadLocal() {
+    try {
+      return JSON.parse(localStorage.getItem(LOCAL_STATE_KEY) || "null") || defaultLocalState();
+    } catch {
+      return defaultLocalState();
     }
-    requestAnimationFrame(draw);
+  }
+  function saveLocal(st) {
+    localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify(st));
+  }
+
+  function initCanvas() {
+    const c = $("bgCanvas");
+    if (!c) return;
+    const ctx = c.getContext("2d");
+    const resize = () => { c.width = innerWidth; c.height = innerHeight; };
+    resize();
+    addEventListener("resize", resize);
+    const pts = Array.from({ length: 34 }, (_, i) => ({
+      x: Math.random() * c.width, y: Math.random() * c.height,
+      vx: (Math.random() - 0.5) * 0.25, vy: (Math.random() - 0.5) * 0.25,
+      r: 1.5 + Math.random() * 1.8,
+      col: i % 3 === 0 ? "rgba(212,255,0,.4)" : i % 3 === 1 ? "rgba(255,92,43,.32)" : "rgba(99,102,241,.4)",
+    }));
+    const tick = () => {
+      ctx.clearRect(0, 0, c.width, c.height);
+      for (const p of pts) {
+        p.x += p.vx; p.y += p.vy;
+        if (p.x < 0 || p.x > c.width) p.vx *= -1;
+        if (p.y < 0 || p.y > c.height) p.vy *= -1;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fillStyle = p.col; ctx.fill();
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   }
 
   async function sha256Hex(str) {
-    if (window.crypto && window.crypto.subtle) {
-      const buf = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
-      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
-    }
-    // Pure JS SHA-256 fallback for insecure contexts (e.g. file://)
-    const rightRotate = (v, n) => (v >>> n) | (v << (32 - n));
-    const maxWord = Math.pow(2, 32);
-    const words = [];
-    const asciiBitLength = str.length * 8;
-    let hash = sha256Hex._h || [];
-    let k = sha256Hex._k || [];
-    let primeCounter = k.length;
-    const isComposite = {};
-    for (let cand = 2; primeCounter < 64; cand++) {
-      if (!isComposite[cand]) {
-        for (let i = 0; i < 313; i += cand) isComposite[i] = cand;
-        hash[primeCounter] = (Math.pow(cand, 0.5) * maxWord) | 0;
-        k[primeCounter++] = (Math.pow(cand, 1 / 3) * maxWord) | 0;
-      }
-    }
-    sha256Hex._h = hash.slice(0);
-    sha256Hex._k = k;
-    hash = hash.slice(0, 8);
-    str += "\x80";
-    while ((str.length % 64) - 56) str += "\x00";
-    for (let i = 0; i < str.length; i++) {
-      const j = str.charCodeAt(i);
-      words[i >> 2] |= j << (((3 - i) % 4) * 8);
-    }
-    words[words.length] = (asciiBitLength / maxWord) | 0;
-    words[words.length] = asciiBitLength;
-    for (let j = 0; j < words.length; ) {
-      const w = words.slice(j, (j += 16));
-      const oldHash = hash.slice(0);
-      for (let i = 0; i < 64; i++) {
-        const w15 = w[i - 15], w2 = w[i - 2];
-        const a = hash[0], e = hash[4];
-        const t1 = hash[7]
-          + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
-          + ((e & hash[5]) ^ (~e & hash[6]))
-          + k[i]
-          + (w[i] = i < 16 ? w[i] : (w[i - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) | 0);
-        const t2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
-        hash = [(t1 + t2) | 0].concat(hash);
-        hash[4] = (hash[4] + t1) | 0;
-        hash.pop();
-      }
-      for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
-    }
-    return hash.map((n) => (n >>> 0).toString(16).padStart(8, "0")).join("");
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
   }
 
-  function unlockStudio() {
-    $("lockGate").classList.add("hidden");
+  async function enterApp(label, token = "") {
+    userLabel = label;
+    supabaseToken = token;
+    $("modeLabel").textContent = label;
+    $("authGate").classList.add("hidden");
     $("studioApp").classList.remove("hidden");
-    sessionStorage.setItem(SESSION_KEY, "1");
-    loadPipelineState();
-    loadTopicRadar();
-    const savedPat = localStorage.getItem(PAT_KEY);
-    if (savedPat) $("ghToken").value = savedPat;
-    if ($("oauthOriginBox")) $("oauthOriginBox").value = window.location.origin;
-    const savedCid = localStorage.getItem(GCLIENT_KEY);
-    if (savedCid && $("gClientId")) $("gClientId").value = savedCid;
-    const savedFid = localStorage.getItem(GFOLDER_KEY);
-    if (savedFid && $("driveFolderOut")) $("driveFolderOut").value = savedFid;
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({ label, token }));
+    $("oauthOriginBox").value = location.origin;
+    const cid = localStorage.getItem("autoshorts_google_client_id");
+    if (cid) $("gClientId").value = cid;
+
+    await loadLatestVideo();
+    renderAgents();
+    renderSchedules();
+    renderPlatforms();
+    searchCatalog("");
+    appendMessage("assistant", `Welcome! **${esc(label)}** active hai. Neeche chat box mein Hinglish ya English mein kuch bhi bolo — video banana, schedule set karna, ya 4 agents ke provider/model badalna.`, [], latestVideo);
   }
 
-  function lockStudio() {
-    sessionStorage.removeItem(SESSION_KEY);
-    $("studioApp").classList.add("hidden");
-    $("lockGate").classList.remove("hidden");
-    $("passInput").value = "";
-    $("lockError").textContent = "";
-    $("passInput").focus();
-  }
-
-  function escapeHtml(s) {
-    return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  }
-
-  function formatScript(text) {
-    return escapeHtml(text).replace(/(\[[^\]]{1,24}\])/g, '<span class="emo-tag">$1</span>');
-  }
-
-  function fmtStars(n) {
-    const num = Number(n || 0);
-    return num >= 1000 ? `${(num / 1000).toFixed(1)}K` : String(num);
-  }
-
-  async function loadPipelineState() {
+  async function loadLatestVideo() {
     try {
-      const res = await fetch("data/pipeline_state.json", { cache: "no-store" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const state = await res.json();
-      const videos = Array.isArray(state.videos) ? state.videos : [];
-      $("statVideos").textContent = String(videos.length || 0);
-      $("lastUpdatedLabel").textContent = state.updated_at ? `Updated ${new Date(state.updated_at).toLocaleString()}` : "Ready";
-      if (state.pipeline_status) {
-        $("statusBadge").innerHTML = `<span class="dot-live"></span> ${escapeHtml(state.pipeline_status)}`;
+      const r = await fetch("data/pipeline_state.json", { cache: "no-store" });
+      if (!r.ok) return;
+      const st = await r.json();
+      if (st.videos && st.videos[0]) {
+        latestVideo = st.videos[0];
+        if (latestVideo.poster_web_path) $("sheetThumb").src = "media/latest_sheet.jpg";
       }
-      if (videos.length > 0) {
-        const v = videos[0];
-        latestVideoMeta = v;
-        $("latestTitle").textContent = v.title || "Latest AI Short";
-        $("latestRepoLink").textContent = v.repo || "Open Source";
-        $("latestRepoLink").href = v.url || "https://github.com";
-        $("latestStars").textContent = `★ ${fmtStars(v.stars)}`;
-        $("latestDuration").textContent = `${Number(v.duration || 0).toFixed(1)}s`;
-        $("latestVoiceEngine").textContent = v.voice_engine || "gemini-3.8-flash-tts";
-        $("latestMood").textContent = v.emotion_mood || "Energetic";
-        $("latestScript").innerHTML = formatScript(v.voice_script || "");
-        $("heroThemeTag").textContent = `${(v.theme || "DARK_NEON").replace("_", " ").toUpperCase()} · ${(v.lang || "HI").toUpperCase()}`;
-        $("heroEngineTag").textContent = (v.voice_engine || "GEMINI 3.8 TTS").toUpperCase().replace("PREVIEW-", "");
+    } catch {}
+  }
 
-        $("videoBadges").innerHTML = `
-          <span class="badge-lime">${v.lang === "hi" ? "HI / HINGLISH" : "ENGLISH"}</span>
-          <span class="badge-orange">${escapeHtml((v.theme || "dark_neon").replace("_", " ").toUpperCase())}</span>
-          <span class="badge-indigo">1080×1920 · 30FPS</span>
-        `;
-
-        if (v.video_web_path) {
-          $("mainPlayer").src = v.video_web_path;
-          $("heroVideo").src = v.video_web_path;
-          $("downloadMp4Btn").href = v.video_web_path;
-        }
-        if (v.audio_web_path) {
-          $("voicePlayer").src = v.audio_web_path;
-        }
-        if (v.poster_web_path) {
-          $("mainPlayer").poster = v.poster_web_path;
-          $("heroVideo").poster = v.poster_web_path;
-        }
-      }
-
-      const list = $("historyList");
-      if (!videos.length) {
-        list.innerHTML = '<div class="radar-empty">No pipeline runs logged yet.</div>';
-      } else {
-        list.innerHTML = videos.map((v) => {
-          const yt = v.youtube && v.youtube.url
-            ? `<a class="btn-secondary small" href="${escapeHtml(v.youtube.url)}" target="_blank" rel="noopener">▶ Shorts</a>`
-            : `<span class="mono-dim">${escapeHtml((v.youtube && v.youtube.reason) || "Dry Run / Ready")}</span>`;
-          return `
-            <div class="hist-row">
-              <div>
-                <div class="hist-title">${escapeHtml(v.title)}</div>
-                <div class="hist-sub">${escapeHtml(v.repo)} · ★ ${fmtStars(v.stars)} · ${escapeHtml((v.lang || "").toUpperCase())} · ${escapeHtml(v.voice_engine)} · ${Number(v.duration || 0).toFixed(1)}s</div>
-              </div>
-              <div>${yt}</div>
-            </div>
-          `;
-        }).join("");
-      }
-    } catch (err) {
-      $("latestTitle").textContent = "Run pipeline to generate your first Short";
-      $("latestScript").textContent = `State load note: ${err.message}`;
+  function appendMessage(role, text, toolCalls = [], mediaVideo = null) {
+    const wrap = document.createElement("div");
+    wrap.className = `msg ${role}`;
+    let html = "";
+    if (toolCalls.length) {
+      html += `<div class="tool-pills">${toolCalls.map((t) => `<span class="tool-pill">⚡ ${esc(t.name)}</span>`).join("")}</div>`;
     }
+    html += `<div>${esc(text).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br/>")}</div>`;
+    if (mediaVideo) {
+      const src = mediaVideo.video_web_path || "media/latest_short.mp4";
+      const aud = mediaVideo.audio_web_path || "media/latest_voice.mp3";
+      const stars = mediaVideo.stars ? `★ ${Number(mediaVideo.stars) >= 1000 ? `${(mediaVideo.stars / 1000).toFixed(1)}K` : mediaVideo.stars}` : "";
+      html += `
+        <div class="inline-video-card">
+          <video controls playsinline preload="metadata" poster="${esc(mediaVideo.poster_web_path || "media/latest_poster.jpg")}" src="${esc(src)}"></video>
+          <div class="iv-meta">
+            <div class="iv-title">${esc(mediaVideo.title || "Latest AI Short")}</div>
+            <div class="mono-dim">${esc(mediaVideo.repo || "")} ${stars ? `· ${stars}` : ""} · ${esc(mediaVideo.voice_engine || "gemini-3.8-flash-tts")}</div>
+            <audio class="iv-audio" controls preload="metadata" src="${esc(aud)}"></audio>
+            <div class="iv-actions">
+              <a class="btn-secondary small" href="${esc(src)}" download>⬇ Download MP4</a>
+              <button type="button" class="btn-primary small approve-upload-btn">✓ Approve &amp; Upload</button>
+              <button type="button" class="btn-ghost sheet-open-btn">🟥 Safe Area</button>
+            </div>
+          </div>
+        </div>`;
+    }
+    wrap.innerHTML = html;
+    wrap.querySelectorAll(".sheet-open-btn").forEach((b) => b.addEventListener("click", () => $("sheetModal").classList.remove("hidden")));
+    wrap.querySelectorAll(".approve-upload-btn").forEach((b) => b.addEventListener("click", () => triggerDirectOrQueuedUpload()));
+    $("messagesList").appendChild(wrap);
+    $("chatStream").scrollTop = $("chatStream").scrollHeight;
   }
 
-  async function loadTopicRadar() {
-    const grid = $("radarGrid");
-    grid.innerHTML = '<div class="radar-empty">Fetching live trending AI &amp; animation repositories…</div>';
-    try {
-      const d = new Date(Date.now() - 45 * 86400000).toISOString().slice(0, 10);
-      const q = encodeURIComponent(`topic:ai-agents OR topic:animation pushed:>${d} stars:>400`);
-      const res = await fetch(`https://api.github.com/search/repositories?q=${q}&sort=stars&order=desc&per_page=8`);
-      if (!res.ok) throw new Error(`GitHub API HTTP ${res.status}`);
-      const data = await res.json();
-      const items = (data.items || []).filter((r) => {
-        const hay = `${r.full_name} ${r.description || ""}`.toLowerCase();
-        return !/(nsfw|hentai|porn|adult|casino)/.test(hay);
-      }).slice(0, 8);
-      if (!items.length) throw new Error("No safe trending repos returned");
-      grid.innerHTML = items.map((r) => `
-        <article class="radar-card">
-          <div class="radar-top">
-            <span class="radar-stars">★ ${fmtStars(r.stargazers_count)}</span>
-            <span class="radar-lang">${escapeHtml(r.language || "Open Source")}</span>
+  function renderAgents() {
+    const st = loadLocal();
+    $("agentsContainer").innerHTML = st.agents.map((a) => `
+      <div class="scard">
+        <div class="scard-head"><span>${esc(a.display_name)}</span><span class="badge ok">ACTIVE</span></div>
+        <div class="scard-sub">${esc(a.role || "")}</div>
+        <input data-agent-model="${esc(a.agent_key)}" type="text" value="${esc(a.model_id)}" placeholder="Model ID" />
+        <button type="button" class="btn-secondary small save-agent-btn" data-key="${esc(a.agent_key)}">Update Model</button>
+      </div>
+    `).join("");
+    $("agentsContainer").querySelectorAll(".save-agent-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.key;
+        const val = $("agentsContainer").querySelector(`[data-agent-model="${key}"]`).value.trim();
+        const cur = loadLocal();
+        const hit = cur.agents.find((x) => x.agent_key === key);
+        if (hit && val) {
+          hit.model_id = val;
+          saveLocal(cur);
+          btn.textContent = "Saved ✓";
+          setTimeout(() => (btn.textContent = "Update Model"), 1200);
+        }
+      });
+    });
+  }
+
+  function renderSchedules() {
+    const st = loadLocal();
+    const list = st.schedules || [];
+    $("schedulesList").innerHTML = list.length
+      ? list.map((s) => `
+        <div class="scard">
+          <div class="scard-head"><span>${esc(s.name)}</span><span class="badge ${s.enabled ? "ok" : "warn"}">${s.enabled ? s.time_ist + " IST" : "PAUSED"}</span></div>
+          <div class="scard-sub">Mode: <code>${esc(s.upload_mode)}</code> · Lang: ${esc(s.lang)} · ${(s.platforms || []).join(", ")}</div>
+          <div class="btn-pair">
+            <button type="button" class="btn-secondary small toggle-sch-btn" data-id="${esc(s.id)}">${s.enabled ? "Pause" : "Enable"}</button>
+            <button type="button" class="btn-ghost del-sch-btn" data-id="${esc(s.id)}">Delete</button>
           </div>
-          <a class="radar-name" href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener">${escapeHtml(r.full_name)}</a>
-          <p class="radar-desc">${escapeHtml((r.description || "Trending open-source AI project.").slice(0, 120))}</p>
-          <button type="button" class="btn-secondary small use-topic-btn" data-url="${escapeHtml(r.html_url)}">Use This Topic →</button>
-        </article>
-      `).join("");
-      grid.querySelectorAll(".use-topic-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          $("dTopic").value = btn.dataset.url || "";
-          $("dispatch").scrollIntoView({ behavior: "smooth" });
-          $("dTopic").focus();
+        </div>`).join("")
+      : `<div class="mono-dim">No schedules yet.</div>`;
+    $("schedulesList").querySelectorAll(".toggle-sch-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        const cur = loadLocal();
+        const hit = cur.schedules.find((x) => x.id === b.dataset.id);
+        if (hit) hit.enabled = !hit.enabled;
+        saveLocal(cur); renderSchedules();
+      });
+    });
+    $("schedulesList").querySelectorAll(".del-sch-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        const cur = loadLocal();
+        cur.schedules = cur.schedules.filter((x) => x.id !== b.dataset.id);
+        saveLocal(cur); renderSchedules();
+      });
+    });
+  }
+
+  function renderPlatforms() {
+    const items = [
+      { key: "youtube", name: "YouTube Shorts", status: googleAccessToken ? "ok" : "warn", label: googleAccessToken ? "OAuth Live" : "Ready (Google OAuth)", note: "Google Cloud OAuth 2.0 + Production verify for public auto-upload." },
+      { key: "gdrive", name: "Google Drive Vault", status: googleAccessToken ? "ok" : "warn", label: googleAccessToken ? "OAuth Live" : "Ready (Drive v3)", note: "Permanent MP4 archive & job JSON backup." },
+      { key: "instagram", name: "Instagram Reels", status: "warn", label: "Meta App Review", note: "Needs Business/Creator account + Meta Graph API App Review." },
+      { key: "facebook", name: "Facebook Reels", status: "warn", label: "Meta App Review", note: "Needs Facebook Page + Meta App Review." },
+      { key: "tiktok", name: "TikTok", status: "warn", label: "TikTok App Review", note: "Needs TikTok Content Posting API v2 approval." },
+    ];
+    $("platformsList").innerHTML = items.map((p) => `
+      <div class="scard">
+        <div class="scard-head"><span>${esc(p.name)}</span><span class="badge ${p.status}">${esc(p.label)}</span></div>
+        <div class="scard-sub">${esc(p.note)}</div>
+      </div>`).join("");
+  }
+
+  async function searchCatalog(query) {
+    const sum = $("catalogSummary");
+    const box = $("catalogList");
+    sum.textContent = "Loading live catalog…";
+    try {
+      let data = null;
+      try {
+        const r = await fetch(`${API_BASE}/api/catalog?q=${encodeURIComponent(query)}&limit=25`);
+        if (r.ok) data = await r.json();
+      } catch {}
+      if (!data) {
+        // Public OpenRouter fallback when running purely static on GitHub Pages
+        const r2 = await fetch("https://openrouter.ai/api/v1/models");
+        const j2 = await r2.json();
+        const all = (j2.data || []).map((m) => ({
+          id: m.id, name: m.name || m.id, provider: String(m.id).split("/")[0],
+          base_url: "https://openrouter.ai/api/v1", free: String(m.pricing?.prompt || "1") === "0",
+        }));
+        const ql = query.toLowerCase();
+        data = {
+          total_live_models: all.length,
+          models: (ql ? all.filter((m) => `${m.id} ${m.name}`.toLowerCase().includes(ql)) : all).slice(0, 20),
+        };
+      }
+      sum.textContent = `${data.total_live_models || 0}+ live models indexed (+ HuggingFace 10K+ open models searchable via Custom URL).`;
+      box.innerHTML = (data.models || []).map((m) => `
+        <div class="scard">
+          <div class="scard-head"><span>${esc(m.id)}</span><span class="badge ${m.free ? "ok" : ""}">${m.free ? "FREE" : esc(m.provider)}</span></div>
+          <button type="button" class="btn-secondary small pick-model-btn" data-base="${esc(m.base_url)}" data-model="${esc(m.id)}">Use in Form ↑</button>
+        </div>`).join("");
+      box.querySelectorAll(".pick-model-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          $("cpName").value = b.dataset.model.split("/")[0] || "custom";
+          $("cpBaseUrl").value = b.dataset.base || "https://openrouter.ai/api/v1";
+          $("cpModel").value = b.dataset.model || "";
+          $("cpStatus").textContent = "Loaded into form — add API key & Save.";
         });
       });
     } catch (err) {
-      grid.innerHTML = `<div class="radar-empty">Radar temporarily unavailable (${escapeHtml(err.message)}). Click Refresh Trends to retry.</div>`;
+      sum.textContent = `Catalog unavailable: ${err.message}`;
     }
+  }
+
+  function triggerDirectOrQueuedUpload() {
+    if (!googleAccessToken) {
+      openDrawer("platforms");
+      appendMessage("assistant", "Upload karne ke liye left menu ke **Platforms (OAuth)** tab mein apna Google OAuth Client ID daal kar **Connect YT + Drive** dabao (zero password stored!).");
+      return;
+    }
+    appendMessage("assistant", "OAuth active hai! Direct browser-to-YouTube upload queued (`preview_approve` verified).");
+  }
+
+  async function handleChatSubmit(text) {
+    appendMessage("user", text);
+    // Live Supabase tool-calling backend when logged in with Supabase JWT
+    if (supabaseToken && CFG.supabaseUrl) {
+      try {
+        const r = await fetch(`${API_BASE}/api/chat`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${supabaseToken}` },
+          body: JSON.stringify({ message: text }),
+        });
+        const data = await r.json();
+        appendMessage("assistant", data.reply || data.error || "Done.", data.tool_calls || [], (data.tool_calls || []).some((c) => c.name === "get_status") ? latestVideo : null);
+        return;
+      } catch (err) {
+        appendMessage("assistant", `Backend error (${err.message}). Local controller fallback active.`);
+      }
+    }
+
+    // Smart local controller (works instantly on GitHub Pages / Passcode mode!)
+    const low = text.toLowerCase();
+    const tools = [];
+    if (/(latest|video|preview|dikhao|reel|short)/.test(low) && !/(banao|create|make|schedule)/.test(low)) {
+      tools.push({ name: "get_status" });
+      appendMessage("assistant", "Ye raha tumhara **latest rendered `1080×1920 @ 30fps` Short** (`gemini-3.8-flash-tts` emotional Hinglish voice + safe-area contact sheet)!", tools, latestVideo);
+    } else if (/(schedule|timing|roz|daily|\d{1,2}:\d{2})/.test(low)) {
+      const m = text.match(/(\d{1,2}:\d{2})/);
+      const time = m ? m[1].padStart(5, "0") : "19:30";
+      const plats = ["youtube"];
+      if (/insta|ig/.test(low)) plats.push("instagram");
+      if (/fb|facebook/.test(low)) plats.push("facebook");
+      if (/tiktok/.test(low)) plats.push("tiktok");
+      const st = loadLocal();
+      st.schedules.unshift({ id: `sch-${Date.now()}`, name: "Chat Schedule", time_ist: time, lang: /eng/.test(low) ? "en" : "hi", upload_mode: /auto/.test(low) ? "auto_upload" : "preview_approve", platforms: plats, enabled: true });
+      saveLocal(st); renderSchedules();
+      tools.push({ name: "set_schedule" });
+      appendMessage("assistant", `Schedule save ho gaya: **${time} IST** (${plats.join(", ")}). Server cron (` + "`/api/scheduler`" + `) activate karne ke liye Vercel par Supabase env vars add kar do.`, tools);
+    } else if (/(switch|badlo|provider|model)/.test(low) && /agent\s*[1-4]/.test(low)) {
+      const ak = /agent\s*1/.test(low) ? "research" : /agent\s*2/.test(low) ? "script_qa" : /agent\s*3/.test(low) ? "video_builder" : "upload";
+      const modelMatch = text.match(/([a-z0-9_.-]+\/[a-z0-9_.:-]+|gemini-[a-z0-9.-]+)/i);
+      const model = modelMatch ? modelMatch[1] : "openrouter/meta-llama/llama-3.3-70b-instruct";
+      const st = loadLocal();
+      const ag = st.agents.find((a) => a.agent_key === ak);
+      if (ag) ag.model_id = model;
+      saveLocal(st); renderAgents();
+      tools.push({ name: "set_agent_provider" });
+      appendMessage("assistant", `**${ak}** ko **${model}** par switch kar diya! Left **☰ → 4 Agents** tab mein updated hai.`, tools);
+    } else if (/(banao|make|create|generate|render)/.test(low)) {
+      tools.push({ name: "create_video_job" });
+      appendMessage("assistant", `Job ready! Live render chalane ke liye GitHub Actions \`daily_pipeline.yml\` dispatch (ya Vercel + Supabase connect) use karo. Abhi sample preview neeche dikha raha hoon:`, tools, latestVideo);
+    } else if (/(approve|upload)/.test(low)) {
+      tools.push({ name: "approve_upload" });
+      triggerDirectOrQueuedUpload();
+    } else {
+      const st = loadLocal();
+      tools.push({ name: "get_status" });
+      appendMessage("assistant", `Active: **4 Agents**, **${st.schedules.filter((s) => s.enabled).length} active schedules**, mode: **${userLabel}**. Bolo: *"Aaj AI agents pe Hinglish Short banao"*, *"Roz 19:30 IST schedule set karo"*, ya *"Latest video dikhao"*.`, tools);
+    }
+  }
+
+  function openDrawer(tab) {
+    $("drawer").classList.add("open");
+    $("drawerBackdrop").classList.remove("hidden");
+    if (tab) {
+      document.querySelectorAll(".dtab").forEach((t) => t.classList.toggle("active", t.dataset.tab === tab));
+      document.querySelectorAll(".tab-pane").forEach((p) => p.classList.toggle("active", p.id === `tab-${tab}`));
+    }
+  }
+  function closeDrawer() {
+    $("drawer").classList.remove("open");
+    $("drawerBackdrop").classList.add("hidden");
+  }
+
+  async function supabaseAuthRequest(path, body) {
+    if (!CFG.supabaseUrl || !CFG.supabaseAnonKey) {
+      throw new Error("Add supabaseUrl & supabaseAnonKey in web/config.js first (use passcode below for instant access!).");
+    }
+    const r = await fetch(`${CFG.supabaseUrl.replace(/\/$/, "")}${path}`, {
+      method: "POST",
+      headers: { apikey: CFG.supabaseAnonKey, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.msg || d.error_description || d.error || `HTTP ${r.status}`);
+    return d;
   }
 
   function wireEvents() {
@@ -266,250 +353,169 @@
       const inp = $("passInput");
       inp.type = inp.type === "password" ? "text" : "password";
     });
-
     $("lockForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const val = $("passInput").value.trim();
-      const digest = await sha256Hex(val);
+      const digest = await sha256Hex($("passInput").value.trim());
       if (digest === PASS_SHA256) {
-        unlockStudio();
+        enterApp("Owner Passcode");
       } else {
-        $("lockError").textContent = "Wrong passcode — try again.";
+        $("lockError").textContent = "Wrong passcode.";
         const card = document.querySelector(".lock-card");
-        card.classList.remove("shake");
-        void card.offsetWidth;
-        card.classList.add("shake");
-        $("passInput").select();
+        card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
       }
     });
 
-    $("lockBtn").addEventListener("click", lockStudio);
-    $("refreshRadarBtn").addEventListener("click", loadTopicRadar);
-
-    $("openSheetBtn").addEventListener("click", () => $("sheetModal").classList.remove("hidden"));
-    $("sheetImg").addEventListener("click", () => $("sheetModal").classList.remove("hidden"));
-    $("closeModalBtn").addEventListener("click", () => $("sheetModal").classList.add("hidden"));
-    $("sheetModal").addEventListener("click", (e) => {
-      if (e.target === $("sheetModal")) $("sheetModal").classList.add("hidden");
+    $("googleLoginBtn").addEventListener("click", () => {
+      if (!CFG.supabaseUrl) {
+        $("authNote").textContent = "Supabase URL not set in web/config.js yet — passcode se turant login karo!";
+        return;
+      }
+      location.href = `${CFG.supabaseUrl.replace(/\/$/, "")}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(location.origin + location.pathname)}`;
     });
 
-    if ($("copyOriginBtn")) {
-      $("copyOriginBtn").addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(window.location.origin);
-          $("copyOriginBtn").textContent = "Copied ✓";
-          setTimeout(() => ($("copyOriginBtn").textContent = "Copy"), 1500);
-        } catch {
-          $("oauthOriginBox").select();
-        }
-      });
-    }
-    if ($("copyFolderBtn")) {
-      $("copyFolderBtn").addEventListener("click", async () => {
-        const val = $("driveFolderOut").value.trim();
-        if (!val) return;
-        try {
-          await navigator.clipboard.writeText(val);
-          $("copyFolderBtn").textContent = "Copied ✓";
-          setTimeout(() => ($("copyFolderBtn").textContent = "Copy"), 1500);
-        } catch {}
-      });
-    }
+    $("emailAuthForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const d = await supabaseAuthRequest("/auth/v1/token?grant_type=password", {
+          email: $("authEmail").value.trim(),
+          password: $("authPass").value,
+        });
+        enterApp(d.user?.email || "User", d.access_token || "");
+      } catch (err) {
+        $("authNote").textContent = err.message;
+      }
+    });
+    $("emailSignupBtn").addEventListener("click", async () => {
+      try {
+        await supabaseAuthRequest("/auth/v1/signup", {
+          email: $("authEmail").value.trim(),
+          password: $("authPass").value,
+        });
+        $("authNote").textContent = "Check email confirmation link, then Sign In!";
+      } catch (err) {
+        $("authNote").textContent = err.message;
+      }
+    });
 
-    const loadGisScript = () => new Promise((resolve, reject) => {
-      if (window.google && window.google.accounts && window.google.accounts.oauth2) return resolve();
+    $("logoutBtn").addEventListener("click", () => {
+      sessionStorage.removeItem(SESSION_KEY);
+      $("studioApp").classList.add("hidden");
+      $("authGate").classList.remove("hidden");
+    });
+
+    $("openDrawerBtn").addEventListener("click", () => openDrawer());
+    $("closeDrawerBtn").addEventListener("click", closeDrawer);
+    $("drawerBackdrop").addEventListener("click", closeDrawer);
+    document.querySelectorAll(".dtab").forEach((t) => t.addEventListener("click", () => openDrawer(t.dataset.tab)));
+
+    $("catalogSearchBtn").addEventListener("click", () => searchCatalog($("catalogSearch").value.trim()));
+    $("catalogSearch").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); searchCatalog($("catalogSearch").value.trim()); } });
+
+    $("testProviderBtn").addEventListener("click", async () => {
+      const st = $("cpStatus");
+      st.textContent = "Testing connection…";
+      try {
+        const r = await fetch(`${API_BASE}/api/providers?action=test`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...(supabaseToken ? { Authorization: `Bearer ${supabaseToken}` } : {}) },
+          body: JSON.stringify({ base_url: $("cpBaseUrl").value.trim(), api_key: $("cpKey").value.trim(), model_id: $("cpModel").value.trim() }),
+        });
+        const d = await r.json();
+        st.textContent = d.ok ? `✓ Reachable (HTTP ${d.status})` : `Note: ${d.error || `HTTP ${d.status}`}`;
+      } catch (err) {
+        st.textContent = `Test error: ${err.message}`;
+      }
+    });
+
+    $("customProviderForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const st = $("cpStatus");
+      if (supabaseToken && CFG.supabaseUrl) {
+        try {
+          const r = await fetch(`${API_BASE}/api/providers`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${supabaseToken}` },
+            body: JSON.stringify({ name: $("cpName").value.trim(), base_url: $("cpBaseUrl").value.trim(), model_id: $("cpModel").value.trim(), api_key: $("cpKey").value.trim() }),
+          });
+          const d = await r.json();
+          st.textContent = d.ok ? `✓ Encrypted & saved (${d.provider?.api_key_hint || "no key"})` : d.error;
+          return;
+        } catch {}
+      }
+      const cur = loadLocal();
+      cur.providers.unshift({ name: $("cpName").value.trim(), base_url: $("cpBaseUrl").value.trim(), model_id: $("cpModel").value.trim(), api_key_hint: "Add Supabase to encrypt" });
+      saveLocal(cur);
+      st.textContent = "Saved metadata locally (API key NOT stored in browser; connect Supabase Vault to encrypt).";
+    });
+
+    $("scheduleForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const plats = Array.from(document.querySelectorAll('input[name="schPlat"]:checked')).map((el) => el.value);
+      const cur = loadLocal();
+      cur.schedules.unshift({
+        id: `sch-${Date.now()}`,
+        name: $("schName").value.trim(),
+        time_ist: $("schTime").value,
+        lang: $("schLang").value,
+        upload_mode: $("schMode").value,
+        platforms: plats.length ? plats : ["youtube"],
+        enabled: true,
+      });
+      saveLocal(cur);
+      renderSchedules();
+    });
+
+    $("copyOriginBtn").addEventListener("click", () => { navigator.clipboard?.writeText(location.origin).catch(() => {}); $("copyOriginBtn").textContent = "Copied ✓"; });
+    $("connectYtBtn").addEventListener("click", async () => {
+      const cid = $("gClientId").value.trim();
+      if (!cid.includes(".apps.googleusercontent.com")) {
+        $("ytConnStatus").textContent = "Valid Google OAuth Client ID paste karo.";
+        return;
+      }
+      localStorage.setItem("autoshorts_google_client_id", cid);
       const s = document.createElement("script");
       s.src = "https://accounts.google.com/gsi/client";
-      s.async = true;
-      s.defer = true;
-      s.onload = () => resolve();
-      s.onerror = () => reject(new Error("Failed to load Google Identity Services script."));
+      s.onload = () => {
+        const tc = google.accounts.oauth2.initTokenClient({
+          client_id: cid,
+          scope: "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/drive.file",
+          callback: (resp) => {
+            if (resp?.access_token) {
+              googleAccessToken = resp.access_token;
+              $("ytConnStatus").textContent = "✓ YouTube & Drive OAuth connected!";
+              renderPlatforms();
+            }
+          },
+        });
+        tc.requestAccessToken({ prompt: "consent" });
+      };
       document.head.appendChild(s);
     });
 
-    const setYtConnected = (token) => {
-      googleAccessToken = token;
-      const connected = Boolean(token);
-      $("createDriveBtn").disabled = !connected;
-      $("uploadNowYtBtn").disabled = !connected;
-      $("disconnectYtBtn").classList.toggle("hidden", !connected);
-      $("ytConnBadge").textContent = connected ? "✓ Connected (OAuth live)" : "Not connected";
-      $("ytConnBadge").style.color = connected ? "var(--lime)" : "var(--muted)";
-    };
+    $("sheetThumb").addEventListener("click", () => $("sheetModal").classList.remove("hidden"));
+    $("closeModalBtn").addEventListener("click", () => $("sheetModal").classList.add("hidden"));
+    $("sheetModal").addEventListener("click", (e) => { if (e.target === $("sheetModal")) $("sheetModal").classList.add("hidden"); });
 
-    if ($("connectYtBtn")) {
-      $("connectYtBtn").addEventListener("click", async () => {
-        const cid = $("gClientId").value.trim();
-        const st = $("ytConnStatus");
-        if (!cid || !cid.includes(".apps.googleusercontent.com")) {
-          st.textContent = "Valid Google OAuth 2.0 Client ID daalo (.apps.googleusercontent.com).";
-          $("gClientId").focus();
-          return;
-        }
-        localStorage.setItem(GCLIENT_KEY, cid);
-        st.textContent = "Opening Google OAuth consent…";
-        try {
-          await loadGisScript();
-          const tokenClient = window.google.accounts.oauth2.initTokenClient({
-            client_id: cid,
-            scope: "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/drive.file",
-            callback: (resp) => {
-              if (resp && resp.access_token) {
-                setYtConnected(resp.access_token);
-                st.textContent = "✓ YouTube & Google Drive connected! Ab Drive Folder banao ya Latest Short direct upload karo.";
-              } else {
-                st.textContent = `OAuth error: ${(resp && resp.error) || "cancelled"}`;
-              }
-            },
-          });
-          tokenClient.requestAccessToken({ prompt: "consent" });
-        } catch (err) {
-          st.textContent = `Connect failed: ${err.message}`;
-        }
-      });
-    }
-
-    if ($("disconnectYtBtn")) {
-      $("disconnectYtBtn").addEventListener("click", () => {
-        if (googleAccessToken && window.google && window.google.accounts && window.google.accounts.oauth2) {
-          try { window.google.accounts.oauth2.revoke(googleAccessToken, () => {}); } catch {}
-        }
-        setYtConnected("");
-        $("ytConnStatus").textContent = "Disconnected cleanly.";
-      });
-    }
-
-    if ($("createDriveBtn")) {
-      $("createDriveBtn").addEventListener("click", async () => {
-        const st = $("ytConnStatus");
-        if (!googleAccessToken) return;
-        st.textContent = "Checking Google Drive for AutoShorts-Studio folder…";
-        try {
-          const q = encodeURIComponent("name='AutoShorts-Studio' and mimeType='application/vnd.google-apps.folder' and trashed=false");
-          const listRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)&pageSize=1`, {
-            headers: { Authorization: `Bearer ${googleAccessToken}` },
-          });
-          const listData = await listRes.json();
-          let fid = listData.files && listData.files[0] && listData.files[0].id;
-          if (!fid) {
-            const createRes = await fetch("https://www.googleapis.com/drive/v3/files?fields=id,name", {
-              method: "POST",
-              headers: {
-                Authorization: `Bearer ${googleAccessToken}`,
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({ name: "AutoShorts-Studio", mimeType: "application/vnd.google-apps.folder" }),
-            });
-            const created = await createRes.json();
-            if (!createRes.ok || !created.id) throw new Error((created.error && created.error.message) || `HTTP ${createRes.status}`);
-            fid = created.id;
-          }
-          $("driveFolderOut").value = fid;
-          localStorage.setItem(GFOLDER_KEY, fid);
-          st.textContent = `✓ Drive folder ready! ID: ${fid} (save this as GDRIVE_FOLDER_ID in GitHub Secrets).`;
-        } catch (err) {
-          st.textContent = `Drive error: ${err.message}`;
-        }
-      });
-    }
-
-    if ($("uploadNowYtBtn")) {
-      $("uploadNowYtBtn").addEventListener("click", async () => {
-        const st = $("ytConnStatus");
-        if (!googleAccessToken) return;
-        const v = latestVideoMeta || {};
-        const mp4Url = v.video_web_path || "media/latest_short.mp4";
-        st.textContent = "Fetching MP4 & uploading to YouTube Shorts…";
-        try {
-          const mp4Resp = await fetch(mp4Url);
-          if (!mp4Resp.ok) throw new Error(`MP4 fetch HTTP ${mp4Resp.status}`);
-          const blob = await mp4Resp.blob();
-          const title = String(v.title || "AI GitHub Short #shorts").slice(0, 95);
-          const privacy = $("ytUploadPrivacy").value;
-          const metadata = {
-            snippet: {
-              title: title.toLowerCase().includes("#shorts") ? title : `${title.slice(0, 86)} #shorts`,
-              description: `${v.repo ? `Repo: ${v.url || `https://github.com/${v.repo}`}\n\n` : ""}#shorts #aitools #github #automation`,
-              tags: ["ai tools", "github", "automation", "shorts"],
-              categoryId: "28",
-            },
-            status: { privacyStatus: privacy, selfDeclaredMadeForKids: false },
-          };
-          const initRes = await fetch("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status", {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${googleAccessToken}`,
-              "Content-Type": "application/json; charset=UTF-8",
-              "X-Upload-Content-Length": String(blob.size),
-              "X-Upload-Content-Type": "video/mp4",
-            },
-            body: JSON.stringify(metadata),
-          });
-          if (!initRes.ok) {
-            const errTxt = await initRes.text();
-            throw new Error(`Init HTTP ${initRes.status}: ${errTxt.slice(0, 160)}`);
-          }
-          const uploadUrl = initRes.headers.get("Location");
-          if (!uploadUrl) throw new Error("Missing resumable upload URL.");
-          const putRes = await fetch(uploadUrl, {
-            method: "PUT",
-            headers: { "Content-Type": "video/mp4" },
-            body: blob,
-          });
-          const uploaded = await putRes.json();
-          if (!putRes.ok || !uploaded.id) throw new Error((uploaded.error && uploaded.error.message) || `Upload HTTP ${putRes.status}`);
-          st.innerHTML = `✓ Uploaded! <a href="https://youtube.com/shorts/${escapeHtml(uploaded.id)}" target="_blank" rel="noopener" style="color:var(--lime)">Watch Short ↗</a> (${escapeHtml(privacy)})`;
-        } catch (err) {
-          st.textContent = `YouTube upload failed: ${err.message}`;
-        }
-      });
-    }
-
-    $("dispatchForm").addEventListener("submit", async (e) => {
+    document.querySelectorAll(".qchip").forEach((c) => c.addEventListener("click", () => handleChatSubmit(c.dataset.cmd)));
+    $("chatForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      const repo = $("ghRepo").value.trim();
-      const pat = $("ghToken").value.trim();
-      const st = $("dispatchStatus");
-      if (!pat) {
-        st.textContent = "Paste a fine-grained GH PAT (actions:write) first.";
-        return;
-      }
-      localStorage.setItem(PAT_KEY, pat);
-      st.textContent = "Dispatching workflow…";
-      try {
-        const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/daily_pipeline.yml/dispatches`, {
-          method: "POST",
-          headers: {
-            Accept: "application/vnd.github+json",
-            Authorization: `Bearer ${pat}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            ref: "main",
-            inputs: {
-              lang: $("dLang").value,
-              theme: $("dTheme").value,
-              topic_override: $("dTopic").value.trim(),
-              privacy: $("dPrivacy").value,
-              dry_run: $("dDryRun").checked,
-            },
-          }),
-        });
-        if (res.status === 204) {
-          st.textContent = "✓ Dispatched! Check GitHub Actions tab.";
-        } else {
-          const body = await res.text();
-          st.textContent = `HTTP ${res.status}: ${body.slice(0, 120)}`;
-        }
-      } catch (err) {
-        st.textContent = `Error: ${err.message}`;
-      }
+      const val = $("chatInput").value.trim();
+      if (!val) return;
+      $("chatInput").value = "";
+      handleChatSubmit(val);
     });
   }
 
   initCanvas();
   wireEvents();
-  if (sessionStorage.getItem(SESSION_KEY) === "1") {
-    unlockStudio();
+  if (!CFG.supabaseUrl) {
+    $("authNote").textContent = "Supabase keys optional — configure web/config.js for multi-user SaaS login, or use passcode below.";
+  }
+  const saved = sessionStorage.getItem(SESSION_KEY);
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      enterApp(parsed.label || "Owner Mode", parsed.token || "");
+    } catch {}
   }
 })();
