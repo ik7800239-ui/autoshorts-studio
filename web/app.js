@@ -270,7 +270,9 @@
         const r = await fetch(`${API_BASE}/api/chat`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${supabaseToken}` },
-          body: JSON.stringify({ message: text }),
+          body: JSON.stringify({
+            message: `${text} [video_mode=${$("chatVideoMode")?.value || "motion_cards"}, mood=${$("chatMood")?.value || "cinematic_dark"}]`,
+          }),
         });
         const data = await r.json();
         appendMessage("assistant", data.reply || data.error || "Done.", data.tool_calls || [], (data.tool_calls || []).some((c) => c.name === "get_status") ? latestVideo : null);
@@ -308,9 +310,15 @@
       saveLocal(st); renderAgents();
       tools.push({ name: "set_agent_provider" });
       appendMessage("assistant", `**${ak}** ko **${model}** par switch kar diya! Left **☰ → 4 Agents** tab mein updated hai.`, tools);
-    } else if (/(banao|make|create|generate|render)/.test(low)) {
+    } else if (/(banao|make|create|generate|render|horror|story|whatsapp|comedy|chat reel)/.test(low)) {
+      const mode = /horror|story|cinema|myth|history/.test(low)
+        ? "ai_story_cinema"
+        : /whatsapp|comedy|chat reel/.test(low)
+        ? "chat_whatsapp"
+        : ($("chatVideoMode")?.value || "motion_cards");
+      if ($("chatVideoMode")) $("chatVideoMode").value = mode;
       tools.push({ name: "create_video_job" });
-      appendMessage("assistant", `Job ready! Live render chalane ke liye GitHub Actions \`daily_pipeline.yml\` dispatch (ya Vercel + Supabase connect) use karo. Abhi sample preview neeche dikha raha hoon:`, tools, latestVideo);
+      appendMessage("assistant", `Job ready (**video_mode=${mode}**, mood=**${$("chatMood")?.value || "cinematic_dark"}**)! Live external cloud render chalane ke liye GitHub Actions \`daily_pipeline.yml\` ya Google Cloud Run worker (` + "`WORKER_BACKEND=cloud_run`" + `) dispatch karo. Latest rendered preview neeche hai:`, tools, latestVideo);
     } else if (/(approve|upload)/.test(low)) {
       tools.push({ name: "approve_upload" });
       triggerDirectOrQueuedUpload();
