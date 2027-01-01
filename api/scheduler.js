@@ -1,4 +1,4 @@
-import { cors, dispatchGithubPipeline, json, sbFetch } from "./_lib/core.js";
+import { cors, dispatchWorker, json, sbFetch } from "./_lib/core.js";
 
 function istNowParts() {
   const d = new Date(Date.now() + 5.5 * 3600 * 1000);
@@ -39,10 +39,13 @@ export default async function handler(req, res) {
       if (hhmmDiffMinutes(s.time_ist || "08:00", hhmm) > 5) continue;
       if (s.last_run_at && String(s.last_run_at).startsWith(dateKey)) continue;
 
-      const disp = await dispatchGithubPipeline({
+      const disp = await dispatchWorker({
         lang: s.lang || "auto",
         theme: s.theme || "auto",
+        video_mode: s.video_mode || "motion_cards",
         topic_override: "",
+        platforms: (s.platforms || ["youtube"]).join(","),
+        upload_mode: s.upload_mode || "preview_approve",
         privacy: s.upload_mode === "auto_upload" ? "public" : "unlisted",
         dry_run: s.upload_mode === "preview_approve",
       });
