@@ -167,16 +167,21 @@ def _fmt_stars(n: int) -> str:
     return str(n)
 
 
-def build_script_and_scenes(candidate: dict[str, Any], lang: str, theme: str) -> dict[str, Any]:
+def build_script_and_scenes(candidate: dict[str, Any], lang: str, theme: str, video_mode: str = "motion_cards", mood: str = "cinematic_dark") -> dict[str, Any]:
     stars_str = _fmt_stars(candidate["stars"]) if candidate["stars"] > 0 else "LIVE"
     lang_label = (
         "Hinglish (Roman Hindi mixed naturally with English tech words — like Juned Ai / 11Aicode)"
         if lang == "hi"
         else "punchy natural English (like Nick Automates / Coding Simplified)"
     )
+    cinema_note = (
+        f"IMPORTANT: For EVERY scene also include a vivid English `visual_prompt` describing a vertical 9:16 photorealistic/cinematic frame for AI image/video generation matching mood '{mood}' (no text/letters in image)."
+        if video_mode in ("ai_story_cinema", "ai_video_api", "stock_broll")
+        else "If video_mode is chat_whatsapp, write punchy conversational chat messages inside `headline` for each scene."
+    )
 
     prompt = f"""You are a viral YouTube Shorts / Reels scriptwriter and motion-graphics director.
-Write a crisp 30–42 second vertical Short about this REAL verified project/news:
+Write a crisp 30–42 second vertical Short about this topic/project:
 
 Name: {candidate['full_name']}
 Stars/Score: {stars_str}
@@ -185,12 +190,15 @@ Description: {candidate['description']}
 URL: {candidate['url']}
 Target narration language: {lang_label}
 Visual theme: {theme}
+Video mode: {video_mode}
+Mood: {mood}
 
 RULES:
 - Output STRICT JSON only.
-- Include natural, genuine human emotion tags inline in `voice_script` (use 3 to 5 tags total): `[excited]`, `[chuckles]`, `[pause]`, `[whisper]`, `[gasps]`, `[serious]`. Keep it authentic like a sharp tech creator — never cringe or robotic.
+- {cinema_note}
+- Include natural, genuine human emotion tags inline in `voice_script` (use 3 to 5 tags total): `[excited]`, `[chuckles]`, `[pause]`, `[whisper]`, `[gasps]`, `[serious]`, `[sad]`. Keep it authentic like a real human creator.
 - Hook MUST grab attention in the first 2 seconds.
-- Every fact/star count must match the input data above (do not invent fake stats).
+- Do not invent fake statistics.
 - Return 6 scenes covering the full story seamlessly.
 
 JSON schema:
@@ -201,12 +209,12 @@ JSON schema:
   "emotion_mood": "Energetic & Excited",
   "voice_script": "Full 65-95 word spoken script with inline [emotion] tags",
   "scenes": [
-    {{"type": "hook", "eyebrow": "FREE AI TOOL", "headline": "3-5 WORD BIG HOOK", "sub": "Short punchline", "accent": "orange"}},
-    {{"type": "repo_card", "badge": "01", "stars": "{stars_str}", "repo": "{candidate['full_name']}", "title": "SHORT TITLE", "sub": "Crisp 4-7 word value prop", "lang_tag": "{candidate['language']}"}},
-    {{"type": "steps", "eyebrow": "HOW IT WORKS", "title": "3 SIMPLE STEPS", "items": ["Step 1 short", "Step 2 short", "Step 3 short"]}},
-    {{"type": "terminal", "eyebrow": "ZERO COST SETUP", "command": "git clone ...", "lines": ["Installing...", "Rendering 1080x1920...", "Done in 10s!"], "highlight": "100% FREE"}},
-    {{"type": "graph", "eyebrow": "REAL IMPACT", "label": "COMMUNITY STARS", "metric": "{stars_str}", "values": [12, 24, 38, 61, 88, 100], "sub": "Growing fast on GitHub"}},
-    {{"type": "cta", "eyebrow": "SAVE THIS REEL", "headline": "TRY IT FREE", "sub": "Link in description", "handle": "@AutoShortsAI"}}
+    {{"type": "hook", "eyebrow": "HOOK", "headline": "3-5 WORD BIG HOOK", "sub": "Short punchline", "visual_prompt": "vertical 9:16 dramatic cinematic opening shot"}},
+    {{"type": "repo_card", "badge": "01", "stars": "{stars_str}", "repo": "{candidate['full_name']}", "title": "SHORT TITLE", "sub": "Crisp 4-7 word value prop", "lang_tag": "{candidate['language']}", "visual_prompt": "vertical 9:16 moody glowing futuristic scene"}},
+    {{"type": "steps", "eyebrow": "NEXT", "title": "3 SIMPLE STEPS", "items": ["Step 1 short", "Step 2 short", "Step 3 short"], "visual_prompt": "vertical 9:16 dynamic mid-story scene"}},
+    {{"type": "terminal", "eyebrow": "ACTION", "command": "git clone ...", "lines": ["Installing...", "Rendering 1080x1920...", "Done in 10s!"], "highlight": "100% FREE", "visual_prompt": "vertical 9:16 intense climax scene"}},
+    {{"type": "graph", "eyebrow": "IMPACT", "label": "COMMUNITY STARS", "metric": "{stars_str}", "values": [12, 24, 38, 61, 88, 100], "sub": "Growing fast", "visual_prompt": "vertical 9:16 dramatic reveal shot"}},
+    {{"type": "cta", "eyebrow": "SAVE THIS", "headline": "TRY IT FREE", "sub": "Link in description", "handle": "@AutoShortsAI", "visual_prompt": "vertical 9:16 atmospheric finale shot"}}
   ]
 }}"""
 
@@ -219,6 +227,8 @@ def run(
     *,
     lang: str = "auto",
     theme: str = "auto",
+    video_mode: str = "motion_cards",
+    mood: str = "cinematic_dark",
     topic_override: str = "",
     out_path: Path = DEFAULT_OUT,
     push_drive: bool = True,
@@ -231,7 +241,7 @@ def run(
         theme = "dark_neon" if idx % 2 == 0 else "light_blueprint"
 
     candidate = pick_candidate(history, topic_override=topic_override)
-    script_data = build_script_and_scenes(candidate, lang=lang, theme=theme)
+    script_data = build_script_and_scenes(candidate, lang=lang, theme=theme, video_mode=video_mode, mood=mood)
 
     today = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d_%H%M%S")
     slug = re.sub(r"[^a-z0-9]+", "-", candidate["name"].lower()).strip("-")[:24] or "short"
@@ -242,6 +252,8 @@ def run(
         "created_at": dt.datetime.now(dt.timezone.utc).isoformat(),
         "lang": lang,
         "theme": theme,
+        "video_mode": video_mode,
+        "mood": mood,
         "candidate": candidate,
         "title": script_data["title"],
         "description": script_data["description"],
@@ -275,6 +287,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--lang", choices=["auto", "hi", "en"], default="auto")
     ap.add_argument("--theme", choices=["auto", "dark_neon", "light_blueprint"], default="auto")
+    ap.add_argument("--video-mode", default="motion_cards")
+    ap.add_argument("--mood", default="cinematic_dark")
     ap.add_argument("--topic", default="")
     ap.add_argument("--out", default=str(DEFAULT_OUT))
     ap.add_argument("--no-drive", action="store_true")
@@ -283,6 +297,8 @@ def main() -> int:
     job = run(
         lang=args.lang,
         theme=args.theme,
+        video_mode=args.video_mode,
+        mood=args.mood,
         topic_override=args.topic,
         out_path=Path(args.out),
         push_drive=not args.no_drive,
