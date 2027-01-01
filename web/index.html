@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoShorts Studio — 3-Agent AI Reels &amp; Shorts Control Room</title>
+  <meta name="description" content="Zero-cost automated 3-Agent YouTube Shorts pipeline powered by Gemini 3.8 Flash TTS, motion graphics, GitHub Actions, and Google Drive." />
+  <meta name="theme-color" content="#07080d" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="bgCanvas" aria-hidden="true"></canvas>
+
+  <!-- PASSCODE GATE (No Sign-In Button — Passcode Only) -->
+  <section id="lockGate" class="lock-gate" aria-label="Studio Passcode Gate">
+    <div class="lock-card">
+      <div class="lock-orb">
+        <div class="orb-ring"></div>
+        <span class="orb-core">AS</span>
+      </div>
+      <div class="eyebrow">PRIVATE STUDIO ACCESS</div>
+      <h1>AutoShorts <span class="lime">Studio</span></h1>
+      <p class="lock-sub">Enter your studio passcode to unlock the 3-Agent AI pipeline, live Shorts player, and topic radar.</p>
+      <form id="lockForm" autocomplete="off">
+        <div class="pass-wrap">
+          <input
+            id="passInput"
+            type="password"
+            placeholder="Enter passcode..."
+            autocomplete="off"
+            spellcheck="false"
+            required
+          />
+          <button type="button" id="togglePassBtn" class="eye-btn" aria-label="Show or hide passcode">👁</button>
+        </div>
+        <button type="submit" class="btn-primary full">
+          <span>Unlock Control Room</span>
+          <span class="arrow">→</span>
+        </button>
+        <p id="lockError" class="lock-error" role="alert"></p>
+      </form>
+      <div class="lock-foot">
+        <span class="dot-live"></span> No Sign-In Required &nbsp;·&nbsp; Protected Local &amp; GitHub Secrets
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN STUDIO APP (Hidden until unlocked) -->
+  <div id="studioApp" class="studio hidden">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">AS</div>
+        <div>
+          <div class="brand-title">AutoShorts <span>Studio</span></div>
+          <div class="brand-sub">₹0/mo · 3-Agent Shorts Pipeline</div>
+        </div>
+      </div>
+      <nav class="nav-links">
+        <a href="#pipeline">Pipeline</a>
+        <a href="#latest">Latest Short</a>
+        <a href="#radar">Topic Radar</a>
+        <a href="#dispatch">Run Now</a>
+        <a href="#secrets">Secrets</a>
+      </nav>
+      <div class="top-actions">
+        <span id="statusBadge" class="pill-live"><span class="dot-live"></span> LIVE READY</span>
+        <button id="lockBtn" class="btn-ghost" title="Lock Studio">🔒 Lock</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- HERO -->
+      <section class="hero reveal">
+        <div class="hero-copy">
+          <div class="hero-chip">GEMINI 3.8 FLASH TTS &nbsp;·&nbsp; 1080×1920 @ 30FPS &nbsp;·&nbsp; DAILY CRON</div>
+          <h2>Build, Voice &amp; Ship <span class="grad">Viral AI Shorts</span> on Autopilot.</h2>
+          <p class="hero-desc">
+            Real trending GitHub repos &amp; AI stories → human-like emotional Hinglish &amp; English voiceovers
+            (<code>[chuckles]</code>, <code>[excited]</code>, <code>[whisper]</code>, <code>[pause]</code>) →
+            rotating dark-neon &amp; blueprint motion graphics → Google Drive &amp; YouTube Shorts.
+          </p>
+          <div class="hero-cta">
+            <a href="#latest" class="btn-primary">▶ Watch Latest Short</a>
+            <a href="#dispatch" class="btn-secondary">⚡ Trigger Daily Run</a>
+          </div>
+          <div class="stats-row">
+            <div class="stat-box">
+              <div class="stat-val lime" id="statVideos">1</div>
+              <div class="stat-lbl">Rendered Shorts</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val orange">₹0</div>
+              <div class="stat-lbl">Monthly Infra</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val indigo">16+</div>
+              <div class="stat-lbl">Motion Styles</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val">HI / EN</div>
+              <div class="stat-lbl">Alternating Voice</div>
+            </div>
+          </div>
+        </div>
+        <div class="hero-preview">
+          <div class="phone-frame">
+            <div class="phone-notch"></div>
+            <video id="heroVideo" class="phone-video" playsinline muted loop autoplay poster="media/latest_poster.jpg">
+              <source src="media/latest_short.mp4" type="video/mp4" />
+            </video>
+            <div class="phone-overlay">
+              <span class="mini-tag" id="heroThemeTag">DARK NEON · HI</span>
+              <span class="mini-tag lime-tag" id="heroEngineTag">GEMINI 3.8 TTS</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3-AGENT PIPELINE FLOW -->
+      <section id="pipeline" class="section reveal">
+        <div class="sec-head">
+          <div>
+            <div class="eyebrow">DAILY AUTOPILOT · 08:00 IST</div>
+            <h3>3-Agent Execution Pipeline</h3>
+          </div>
+          <span class="mono-dim" id="lastUpdatedLabel">Synced</span>
+        </div>
+        <div class="agents-grid">
+          <article class="agent-card">
+            <div class="agent-num">01</div>
+            <div class="agent-meta">RESEARCH AGENT · 08:00 IST</div>
+            <h4>Trending Radar &amp; Scriptwriter</h4>
+            <p>Fetches live GitHub AI repos &amp; HackerNews stories, checks <code>history.json</code> for zero duplicates, writes emotional Hinglish/English scripts + 6 visual scene specs.</p>
+            <div class="chip-row">
+              <span>GitHub API</span><span>HN Feed</span><span>Gemini 3.5</span>
+            </div>
+          </article>
+          <div class="agent-arrow" aria-hidden="true">→</div>
+          <article class="agent-card accent-lime">
+            <div class="agent-num lime-num">02</div>
+            <div class="agent-meta">VIDEO BUILDER · 08:15 IST</div>
+            <h4>Emotional TTS + Motion Render</h4>
+            <p>Generates real expressive speech via <code>gemini-3.8-flash-tts</code>, aligns captions, mixes lo-fi BGM &amp; transition SFX, renders <code>1080×1920</code> MP4 + safe-area contact sheet.</p>
+            <div class="chip-row">
+              <span>3.8 Flash TTS</span><span>FFmpeg</span><span>Skills Bridge</span>
+            </div>
+          </article>
+          <div class="agent-arrow" aria-hidden="true">→</div>
+          <article class="agent-card accent-indigo">
+            <div class="agent-num indigo-num">03</div>
+            <div class="agent-meta">UPLOAD AGENT · 09:00 IST</div>
+            <h4>YouTube API &amp; Drive Vault</h4>
+            <p>Uploads finished MP4 via YouTube Data API v3 (<code>public</code> after OAuth Production verification), archives to Google Drive <code>uploaded/</code>, refreshes this studio.</p>
+            <div class="chip-row">
+              <span>YouTube v3</span><span>Google Drive</span><span>GH Pages</span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- LATEST GENERATED SHORT SHOWCASE -->
+      <section id="latest" class="section reveal">
+        <div class="sec-head">
+          <div>
+            <div class="eyebrow">REAL RENDERED OUTPUT</div>
+            <h3>Latest Studio Short &amp; Voiceover</h3>
+          </div>
+          <a id="downloadMp4Btn" class="btn-secondary small" href="media/latest_short.mp4" download>⬇ Download MP4</a>
+        </div>
+        <div class="showcase-grid">
+          <div class="video-panel">
+            <video id="mainPlayer" class="main-video" controls playsinline preload="metadata" poster="media/latest_poster.jpg">
+              <source src="media/latest_short.mp4" type="video/mp4" />
+            </video>
+          </div>
+          <div class="meta-panel">
+            <div class="chip-row" id="videoBadges">
+              <span class="badge-lime">HI / HINGLISH</span>
+              <span class="badge-orange">DARK NEON</span>
+              <span class="badge-indigo">1080×1920 · 30FPS</span>
+            </div>
+            <h4 id="latestTitle">Loading latest Short…</h4>
+            <p class="meta-repo">
+              Repo: <a id="latestRepoLink" href="https://github.com/artemnovitckii/claude-animation-skills" target="_blank" rel="noopener">artemnovitckii/claude-animation-skills</a>
+              &nbsp;·&nbsp; <span id="latestStars" class="lime">★ 4.9K</span>
+              &nbsp;·&nbsp; <span id="latestDuration">— s</span>
+            </p>
+            <div class="audio-box">
+              <div class="audio-head">
+                <span>🎙 Raw Emotional Voiceover</span>
+                <span id="latestVoiceEngine" class="mono-dim">gemini-3.8-flash-tts</span>
+              </div>
+              <audio id="voicePlayer" controls preload="metadata">
+                <source src="media/latest_voice.mp3" type="audio/mpeg" />
+              </audio>
+            </div>
+            <div class="script-box">
+              <div class="audio-head">
+                <span>📝 Script &amp; Emotion Cues</span>
+                <span id="latestMood" class="orange">Energetic</span>
+              </div>
+              <p id="latestScript">Loading generated script…</p>
+            </div>
+            <div class="sheet-box">
+              <div class="audio-head">
+                <span>🟥 Safe-Area Contact Sheet (Shorts UI Guide)</span>
+                <button id="openSheetBtn" class="link-btn">Expand ↗</button>
+              </div>
+              <img id="sheetImg" src="media/latest_sheet.jpg" alt="6-frame contact sheet with safe area guides" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TWO ROTATING THEMES -->
+      <section class="section reveal">
+        <div class="sec-head">
+          <div>
+            <div class="eyebrow">ZERO REPETITIVE CONTENT</div>
+            <h3>2 Rotating Visual Motion Themes</h3>
+          </div>
+        </div>
+        <div class="themes-grid">
+          <div class="theme-card theme-dark">
+            <div class="theme-dots">
+              <span style="background:#FF5C2B"></span>
+              <span style="background:#6366F1"></span>
+              <span style="background:#FACC15"></span>
+            </div>
+            <div class="eyebrow lime">THEME A · DARK NEON MINIMAL</div>
+            <h4>GitHub Card + Progress Steps</h4>
+            <p>Obsidian canvas, pulsing dot matrix, neon-lime star badge, talking creator mascot, and bold orange kinetic captions.</p>
+          </div>
+          <div class="theme-card theme-light">
+            <div class="theme-term">
+              <span class="td r"></span><span class="td y"></span><span class="td g"></span>
+              <code>&gt; /breakdown --render 1080x1920</code>
+            </div>
+            <div class="eyebrow" style="color:#2563EB">THEME B · LIGHT BLUEPRINT</div>
+            <h4>Graph-Paper Grid + Terminal</h4>
+            <p>Crisp architectural paper grid, typing macOS terminal, boxed word highlights, ruler ticks, and cobalt data charts.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- LIVE GITHUB TOPIC RADAR -->
+      <section id="radar" class="section reveal">
+        <div class="sec-head">
+          <div>
+            <div class="eyebrow">REAL PUBLIC GITHUB API · ZERO KEY</div>
+            <h3>Live Trending Topic Radar</h3>
+          </div>
+          <button id="refreshRadarBtn" class="btn-secondary small">↻ Refresh Trends</button>
+        </div>
+        <div id="radarGrid" class="radar-grid">
+          <div class="radar-empty">Fetching live trending AI &amp; animation repositories…</div>
+        </div>
+      </section>
+
+      <!-- MANUAL DISPATCH / RUN NOW -->
+      <section id="dispatch" class="section reveal">
+        <div class="sec-head">
+          <div>
+            <div class="eyebrow">GITHUB ACTIONS WORKFLOW DISPATCH</div>
+            <h3>Run Pipeline Right Now</h3>
+          </div>
+        </div>
+        <div class="dispatch-card">
+          <form id="dispatchForm" class="dispatch-form">
+            <div class="field">
+              <label for="ghRepo">GitHub Repo (owner/name)</label>
+              <input id="ghRepo" type="text" value="ik7800239-ui/autoshorts-studio" required />
+            </div>
+            <div class="field">
+              <label for="ghToken">Fine-Grained GitHub PAT (stored in browser only)</label>
+              <input id="ghToken" type="password" placeholder="github_pat_... (actions:write scope)" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="dLang">Language</label>
+              <select id="dLang">
+                <option value="auto">Auto (HI / EN Alternating)</option>
+                <option value="hi">Hindi / Hinglish</option>
+                <option value="en">English</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="dTheme">Visual Theme</label>
+              <select id="dTheme">
+                <option value="auto">Auto Rotate</option>
+                <option value="dark_neon">Theme A — Dark Neon</option>
+                <option value="light_blueprint">Theme B — Light Blueprint</option>
+              </select>
+            </div>
+            <div class="field wide">
+              <label for="dTopic">Topic or GitHub URL Override (optional)</label>
+              <input id="dTopic" type="text" placeholder="Leave blank for auto-trending pick, or paste https://github.com/..." />
+            </div>
+            <div class="field">
+              <label for="dPrivacy">YouTube Privacy</label>
+              <select id="dPrivacy">
+                <option value="public">public (OAuth Prod)</option>
+                <option value="unlisted">unlisted (safe test)</option>
+                <option value="private">private</option>
+              </select>
+            </div>
+            <div class="field check-field">
+              <label class="chk">
+                <input id="dDryRun" type="checkbox" />
+                <span>Dry Run (render MP4 only, skip upload)</span>
+              </label>
+            </div>
+            <div class="field wide actions-inline">
+              <button type="submit" class="btn-primary">⚡ Dispatch GitHub Actions Run</button>
+              <span id="dispatchStatus" class="mono-dim"></span>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- SECRETS CHECKLIST -->
+      <section id="secrets" class="section reveal">
+        <div class="sec-head">
+          <div>
+            <div class="eyebrow">ZERO SECRETS IN FRONTEND OR GIT</div>
+            <h3>GitHub Actions Secrets Checklist</h3>
+          </div>
+        </div>
+        <div class="secrets-grid">
+          <div class="secret-item"><code>GEMINI_API_KEYS</code><span>Comma-separated AI Studio keys (scripts + <code>gemini-3.8-flash-tts</code>).</span></div>
+          <div class="secret-item"><code>GOOGLE_CLIENT_ID</code><span>Google Cloud OAuth 2.0 Client ID (Drive + YouTube).</span></div>
+          <div class="secret-item"><code>GOOGLE_CLIENT_SECRET</code><span>OAuth Client Secret from Google Cloud Console.</span></div>
+          <div class="secret-item"><code>GOOGLE_REFRESH_TOKEN</code><span>Refresh token with <code>drive.file</code> + <code>youtube.upload</code>.</span></div>
+          <div class="secret-item"><code>GDRIVE_FOLDER_ID</code><span>Root Drive folder ID (<code>jobs/</code>, <code>ready/</code>, <code>uploaded/</code>).</span></div>
+        </div>
+      </section>
+
+      <!-- VIDEO HISTORY GALLERY -->
+      <section class="section reveal">
+        <div class="sec-head">
+          <div>
+            <div class="eyebrow">ARCHIVE</div>
+            <h3>Recent Pipeline Runs</h3>
+          </div>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div>AutoShorts Studio · ₹0 Distributed Pipeline (GitHub Actions + Gemini 3.8 TTS + Drive + Vercel/GH Pages)</div>
+      <div>Family-safe · Zero Popunders · Zero Frontend API Keys</div>
+    </footer>
+  </div>
+
+  <!-- LIGHTBOX FOR CONTACT SHEET -->
+  <div id="sheetModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Contact sheet preview">
+    <div class="modal-inner">
+      <button id="closeModalBtn" class="modal-close" aria-label="Close">✕</button>
+      <img src="media/latest_sheet.jpg" alt="Expanded safe-area contact sheet" />
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
