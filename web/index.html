@@ -111,21 +111,16 @@
           <div id="catalogList" class="stack-cards"></div>
         </div>
 
-        <!-- TAB 3: PLATFORMS (OFFICIAL OAUTH ONLY) -->
+        <!-- TAB 3: PLATFORMS (SEPARATE OAUTH PAGE PER PLATFORM) -->
         <div id="tab-platforms" class="tab-pane">
-          <div class="pane-title">Official OAuth Connections (Zero Password Storage)</div>
-          <p class="pane-note">Passwords/scraping unsafe aur ban-risky hain. Har platform official OAuth 2.0 token se encrypted Vault mein judta hai.</p>
-          <div id="platformsList" class="stack-cards"></div>
-          <div class="mini-form" style="margin-top:14px">
-            <div class="pane-title">Direct Browser Google OAuth (Quick Test)</div>
+          <div class="pane-title">Separate OAuth Connect per Platform (Zero Passwords)</div>
+          <p class="pane-note">Har platform ka <strong>apna alag Sign-In &amp; Permission page</strong> khulega. Origin copy karke apne developer console mein add karo:</p>
+          <div class="search-row" style="margin-bottom:12px">
             <input id="oauthOriginBox" type="text" readonly />
-            <input id="gClientId" type="text" placeholder="Google OAuth Client ID (.apps.googleusercontent.com)" />
-            <div class="btn-pair">
-              <button type="button" id="connectYtBtn" class="btn-primary small">Connect YT + Drive</button>
-              <button type="button" id="copyOriginBtn" class="btn-secondary small">Copy Origin</button>
-            </div>
-            <div id="ytConnStatus" class="mono-dim"></div>
+            <button type="button" id="copyOriginBtn" class="btn-secondary small">Copy Origin</button>
           </div>
+          <div id="platformsList" class="stack-cards"></div>
+          <div id="platGlobalStatus" class="mono-dim" style="margin-top:10px"></div>
         </div>
 
         <!-- TAB 4: SCHEDULES (ALL 3 UPLOAD MODES) -->
