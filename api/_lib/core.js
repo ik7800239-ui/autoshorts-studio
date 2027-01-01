@@ -108,6 +108,44 @@ export async function sbFetch(path, { method = "GET", token = "", service = fals
   return parsed;
 }
 
+export async function dispatchWorker(inputs) {
+  const backend = (process.env.WORKER_BACKEND || "github_actions").toLowerCase();
+  // Option A: External Google Cloud Run Jobs trigger
+  if (backend === "cloud_run" && process.env.CLOUD_RUN_JOB_URL && process.env.CLOUD_RUN_ACCESS_TOKEN) {
+    const r = await fetch(process.env.CLOUD_RUN_JOB_URL, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.CLOUD_RUN_ACCESS_TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        overrides: {
+          containerOverrides: [
+            {
+              env: Object.entries(inputs).map(([k, v]) => ({ name: `JOB_${k.toUpperCase()}`, value: String(v ?? "") })),
+            },
+          ],
+        },
+      }),
+    });
+    if (r.ok) return { ok: true, backend: "cloud_run", status: r.status };
+  }
+  // Option B: Custom VPS / Railway / Render webhook worker
+  if (backend === "webhook" && process.env.WORKER_WEBHOOK_URL) {
+    const r = await fetch(process.env.WORKER_WEBHOOK_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(process.env.CRON_SECRET ? { Authorization: `Bearer ${process.env.CRON_SECRET}` } : {}),
+      },
+      body: JSON.stringify(inputs),
+    });
+    if (r.ok) return { ok: true, backend: "webhook", status: r.status };
+  }
+  // Default Option C: GitHub Actions free cloud runner
+  return dispatchGithubPipeline(inputs);
+}
+
 export async function dispatchGithubPipeline(inputs) {
   const pat = (process.env.GITHUB_DISPATCH_TOKEN || "").trim();
   const repo = (process.env.GITHUB_REPO || "ik7800239-ui/autoshorts-studio").trim();
