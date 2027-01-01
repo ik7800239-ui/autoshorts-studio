@@ -1,4 +1,4 @@
-name: Daily 4-Agent Shorts Pipeline
+name: Daily 4-Agent Universal Shorts Pipeline
 
 on:
   schedule:
@@ -18,8 +18,20 @@ on:
         default: "auto"
         type: choice
         options: [auto, dark_neon, light_blueprint]
+      video_mode:
+        description: "Any video style (cards, AI cinema story, WhatsApp chat, stock, AI video API, claude skills)"
+        required: false
+        default: "motion_cards"
+        type: choice
+        options: [motion_cards, ai_story_cinema, chat_whatsapp, stock_broll, ai_video_api, claude_skills]
+      mood:
+        description: "Mood / color grade for cinematic modes"
+        required: false
+        default: "cinematic_dark"
+        type: choice
+        options: [cinematic_dark, horror_dark, cinematic_gold, neon_cyber, warm_story]
       topic_override:
-        description: "Optional GitHub repo URL or custom topic"
+        description: "Optional GitHub repo URL or custom story/topic"
         required: false
         default: ""
         type: string
@@ -55,6 +67,11 @@ jobs:
     timeout-minutes: 25
     env:
       GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+      FAL_KEY: ${{ secrets.FAL_KEY }}
       GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
       GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
       GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
@@ -105,33 +122,19 @@ jobs:
             git clone --depth 1 https://github.com/artemnovitckii/claude-animation-skills.git vendor/claude-animation-skills || true
           fi
 
-      - name: Agent 1 — Research trending topic & draft script
+      - name: Run Unified 4-Agent Cloud Worker
         run: |
-          python3 agents/research_agent.py \
+          python3 worker/job_runner.py \
             --lang "${{ github.event.inputs.lang || 'auto' }}" \
             --theme "${{ github.event.inputs.theme || 'auto' }}" \
+            --video-mode "${{ github.event.inputs.video_mode || 'motion_cards' }}" \
+            --mood "${{ github.event.inputs.mood || 'cinematic_dark' }}" \
             --topic "${{ github.event.inputs.topic_override || '' }}" \
-            --out "out/jobs/today.json"
-
-      - name: Agent 2 — Script, SEO, Thumbnail Brief & QA Review
-        run: |
-          python3 agents/script_qa_agent.py --job "out/jobs/today.json"
-
-      - name: Agent 3 — Build emotional voiceover & 1080x1920 MP4
-        run: |
-          python3 agents/video_builder_agent.py \
-            --job "out/jobs/today.json" \
-            --out-dir "out/ready" \
-            --export-web-demo
-
-      - name: Agent 4 — Multi-platform Upload / Approval Queue
-        run: |
-          META="$(ls -t out/ready/*.meta.json | head -n 1)"
-          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
-            python3 agents/upload_agent.py --meta "$META" --platforms "${{ github.event.inputs.platforms || 'youtube' }}" --upload-mode "preview_approve" --privacy "${{ env.YOUTUBE_PRIVACY }}" --dry-run
-          else
-            python3 agents/upload_agent.py --meta "$META" --platforms "${{ github.event.inputs.platforms || 'youtube' }}" --upload-mode "${{ github.event.inputs.upload_mode || 'preview_approve' }}" --privacy "${{ env.YOUTUBE_PRIVACY }}"
-          fi
+            --platforms "${{ github.event.inputs.platforms || 'youtube' }}" \
+            --upload-mode "${{ github.event.inputs.upload_mode || 'preview_approve' }}" \
+            --privacy "${{ env.YOUTUBE_PRIVACY }}" \
+            --export-web-demo \
+            ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }}
 
       - name: Upload rendered Short artifact (30-day backup)
         uses: actions/upload-artifact@v4
@@ -149,6 +152,6 @@ jobs:
           git config user.email "bot@autoshorts.local"
           git add state/history.json web/data/pipeline_state.json web/media/ || true
           if ! git diff --cached --quiet; then
-            git commit -m "chore(pipeline): daily 4-agent run #${{ github.run_number }}"
+            git commit -m "chore(pipeline): cloud 4-agent run #${{ github.run_number }} (${{ github.event.inputs.video_mode || 'motion_cards' }})"
             git push
           fi
