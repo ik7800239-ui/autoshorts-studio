@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Agent 3 — Upload Agent: Uploads ready MP4 to YouTube Data API v3 + Drive archive + state update."""
+"""Agent 4 — Multi-Platform Upload Agent (YouTube, Instagram, Facebook, TikTok via official OAuth APIs).
+
+Supports all 3 upload modes:
+  - preview_approve: skip auto-publish, mark awaiting_approval so user approves in Chat Box
+  - auto_upload:     publish immediately to selected platforms
+  - scheduled_auto:  mark scheduled_publish until publish_at_ist is reached
+"""
 from __future__ import annotations
 
 import argparse
@@ -7,13 +13,15 @@ import datetime as dt
 import json
 import os
 import sys
+import urllib.parse
+import urllib.request
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from agents import drive_sync  # noqa: E402
+from agents import drive_sync, r2_storage  # noqa: E402
 
 STATE_JSON = ROOT / "web" / "data" / "pipeline_state.json"
 
@@ -28,11 +36,7 @@ def youtube_configured() -> bool:
 
 def upload_to_youtube(mp4_path: Path, meta: dict[str, Any], privacy: str = "public") -> dict[str, Any]:
     if not youtube_configured():
-        return {
-            "ok": False,
-            "skipped": True,
-            "reason": "Missing GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_REFRESH_TOKEN secrets.",
-        }
+        return {"ok": False, "skipped": True, "reason": "Missing GOOGLE_CLIENT_ID / SECRET / REFRESH_TOKEN."}
 
     from google.auth.transport.requests import Request
     from google.oauth2.credentials import Credentials
@@ -53,49 +57,84 @@ def upload_to_youtube(mp4_path: Path, meta: dict[str, Any], privacy: str = "publ
     title = str(meta.get("title") or "AI GitHub Short #shorts")[:95]
     if "#shorts" not in title.lower():
         title = (title[:87] + " #shorts").strip()
-
     body = {
         "snippet": {
             "title": title,
             "description": str(meta.get("description") or "")[:4500],
             "tags": list(meta.get("tags") or ["ai", "github", "shorts"])[:15],
-            "categoryId": "28",  # Science & Technology
+            "categoryId": "28",
             "defaultLanguage": "hi" if meta.get("lang") == "hi" else "en",
         },
-        "status": {
-            "privacyStatus": privacy,
-            "selfDeclaredMadeForKids": False,
-        },
+        "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": False},
     }
     media = MediaFileUpload(str(mp4_path), chunksize=-1, resumable=True, mimetype="video/mp4")
-    req = yt.videos().insert(part="snippet,status", body=body, media_body=media)
-    resp = req.execute()
+    resp = yt.videos().insert(part="snippet,status", body=body, media_body=media).execute()
     vid = resp.get("id", "")
-    return {
-        "ok": True,
-        "video_id": vid,
-        "url": f"https://youtube.com/shorts/{vid}" if vid else "",
-        "privacy": resp.get("status", {}).get("privacyStatus", privacy),
-    }
+    return {"ok": True, "video_id": vid, "url": f"https://youtube.com/shorts/{vid}" if vid else "", "privacy": resp.get("status", {}).get("privacyStatus", privacy)}
+
+
+def upload_to_instagram(public_mp4_url: str, caption: str) -> dict[str, Any]:
+    ig_id = os.environ.get("IG_BUSINESS_ACCOUNT_ID", "").strip()
+    tok = os.environ.get("META_LONG_LIVED_TOKEN", "").strip()
+    if not (ig_id and tok and public_mp4_url):
+        return {"ok": False, "skipped": True, "reason": "Requires IG_BUSINESS_ACCOUNT_ID, META_LONG_LIVED_TOKEN, and public MP4 URL (R2)."}
+    try:
+        data = urllib.parse.urlencode({"media_type": "REELS", "video_url": public_mp4_url, "caption": caption[:2100], "access_token": tok}).encode()
+        req = urllib.request.Request(f"https://graph.facebook.com/v20.0/{ig_id}/media", data=data, method="POST")
+        creation_id = json.loads(urllib.request.urlopen(req, timeout=30).read()).get("id")
+        if not creation_id:
+            return {"ok": False, "error": "IG container creation returned no id."}
+        pub_data = urllib.parse.urlencode({"creation_id": creation_id, "access_token": tok}).encode()
+        pub_req = urllib.request.Request(f"https://graph.facebook.com/v20.0/{ig_id}/media_publish", data=pub_data, method="POST")
+        pub_res = json.loads(urllib.request.urlopen(pub_req, timeout=30).read())
+        return {"ok": True, "media_id": pub_res.get("id", "")}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)[:240]}
+
+
+def upload_to_facebook(public_mp4_url: str, caption: str) -> dict[str, Any]:
+    page_id = os.environ.get("FB_PAGE_ID", "").strip()
+    tok = os.environ.get("META_LONG_LIVED_TOKEN", "").strip()
+    if not (page_id and tok and public_mp4_url):
+        return {"ok": False, "skipped": True, "reason": "Requires FB_PAGE_ID, META_LONG_LIVED_TOKEN, and public MP4 URL (R2)."}
+    try:
+        data = urllib.parse.urlencode({"file_url": public_mp4_url, "description": caption[:2000], "access_token": tok}).encode()
+        req = urllib.request.Request(f"https://graph.facebook.com/v20.0/{page_id}/videos", data=data, method="POST")
+        res = json.loads(urllib.request.urlopen(req, timeout=30).read())
+        return {"ok": True, "video_id": res.get("id", "")}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)[:240]}
+
+
+def upload_to_tiktok(public_mp4_url: str, caption: str) -> dict[str, Any]:
+    tok = os.environ.get("TIKTOK_ACCESS_TOKEN", "").strip()
+    if not (tok and public_mp4_url):
+        return {"ok": False, "skipped": True, "reason": "Requires TIKTOK_ACCESS_TOKEN (App Review) and public MP4 URL."}
+    try:
+        payload = json.dumps({
+            "post_info": {"title": caption[:140], "privacy_level": "PUBLIC_TO_EVERYONE"},
+            "source_info": {"source": "PULL_FROM_URL", "video_url": public_mp4_url},
+        }).encode()
+        req = urllib.request.Request(
+            "https://open.tiktokapis.com/v2/post/publish/video/init/",
+            data=payload,
+            headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json; charset=UTF-8"},
+            method="POST",
+        )
+        res = json.loads(urllib.request.urlopen(req, timeout=30).read())
+        return {"ok": True, "publish_id": res.get("data", {}).get("publish_id", "")}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)[:240]}
 
 
 def update_dashboard_state(entry: dict[str, Any]) -> None:
     STATE_JSON.parent.mkdir(parents=True, exist_ok=True)
-    if STATE_JSON.is_file():
-        try:
-            state = json.loads(STATE_JSON.read_text(encoding="utf-8"))
-        except Exception:
-            state = {}
-    else:
-        state = {}
-
-    videos = list(state.get("videos") or [])
-    videos = [v for v in videos if v.get("job_id") != entry.get("job_id")]
+    state = json.loads(STATE_JSON.read_text(encoding="utf-8")) if STATE_JSON.is_file() else {}
+    videos = [v for v in (state.get("videos") or []) if v.get("job_id") != entry.get("job_id")]
     videos.insert(0, entry)
-
     state.update({
         "updated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
-        "pipeline_status": "READY" if entry.get("youtube", {}).get("skipped") else "PUBLISHED",
+        "pipeline_status": entry.get("status", "READY").upper(),
         "videos": videos[:30],
     })
     STATE_JSON.write_text(json.dumps(state, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -105,23 +144,47 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--meta", required=True)
     ap.add_argument("--privacy", default=os.environ.get("YOUTUBE_PRIVACY", "public"))
+    ap.add_argument("--platforms", default="youtube")
+    ap.add_argument("--upload-mode", choices=["preview_approve", "auto_upload", "scheduled_auto"], default="preview_approve")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
-    meta_path = Path(args.meta)
-    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    meta = json.loads(Path(args.meta).read_text(encoding="utf-8"))
     mp4_path = Path(meta.get("video_path") or "")
     if not mp4_path.is_file():
         print(json.dumps({"ok": False, "error": f"MP4 not found: {mp4_path}"}))
         return 1
 
-    if args.dry_run:
-        yt_res = {"ok": False, "skipped": True, "reason": "dry_run enabled"}
+    # Upload MP4 to Cloudflare R2 if configured (needed for fast chat preview + IG/FB/TikTok pull URL)
+    r2_res = r2_storage.upload_to_r2(mp4_path, f"shorts/{meta['job_id']}.mp4", "video/mp4")
+    public_url = r2_res.get("url", "") if r2_res.get("ok") else ""
+
+    platforms = [p.strip().lower() for p in args.platforms.split(",") if p.strip()]
+    qa = meta.get("qa_report") or {}
+    caption_social = qa.get("caption_ig_fb") or meta.get("description") or meta.get("title", "")
+    caption_tt = qa.get("caption_tiktok") or meta.get("title", "")
+
+    results: dict[str, Any] = {}
+    if args.dry_run or args.upload_mode == "preview_approve":
+        status = "awaiting_approval"
+        results = {p: {"ok": False, "skipped": True, "reason": "awaiting_approval / dry_run"} for p in platforms}
+    elif args.upload_mode == "scheduled_auto":
+        status = "scheduled_publish"
+        results = {p: {"ok": False, "skipped": True, "reason": "queued for scheduled publish"} for p in platforms}
     else:
-        yt_res = upload_to_youtube(mp4_path, meta, privacy=args.privacy)
+        for p in platforms:
+            if p == "youtube":
+                results[p] = upload_to_youtube(mp4_path, meta, privacy=args.privacy)
+            elif p == "instagram":
+                results[p] = upload_to_instagram(public_url, caption_social)
+            elif p == "facebook":
+                results[p] = upload_to_facebook(public_url, caption_social)
+            elif p == "tiktok":
+                results[p] = upload_to_tiktok(public_url, caption_tt)
+        status = "published" if any(r.get("ok") for r in results.values()) else "ready"
 
     drive_up = meta.get("drive_video") or {}
-    if yt_res.get("ok") and drive_up.get("id"):
+    if status == "published" and drive_up.get("id"):
         drive_sync.move_file(drive_up["id"], "uploaded")
 
     entry = {
@@ -129,22 +192,26 @@ def main() -> int:
         "title": meta["title"],
         "lang": meta["lang"],
         "theme": meta["theme"],
+        "status": status,
+        "upload_mode": args.upload_mode,
+        "platforms": results,
         "repo": meta.get("candidate", {}).get("full_name", ""),
         "stars": meta.get("candidate", {}).get("stars", 0),
         "url": meta.get("candidate", {}).get("url", ""),
         "emotion_mood": meta.get("emotion_mood", "Energetic"),
+        "qa_report": qa,
         "voice_engine": meta.get("voice", {}).get("engine", "gemini-3.8-flash-tts"),
         "duration": meta.get("voice", {}).get("duration", 0),
         "voice_script": meta.get("voice_script", ""),
         "created_at": meta.get("created_at", ""),
-        "video_web_path": meta.get("video_web_path", ""),
+        "video_web_path": public_url or meta.get("video_web_path", ""),
         "poster_web_path": meta.get("poster_web_path", ""),
         "audio_web_path": meta.get("audio_web_path", ""),
-        "youtube": yt_res,
+        "youtube": results.get("youtube", {"ok": False, "skipped": True, "reason": status}),
         "drive_url": drive_up.get("url", ""),
     }
     update_dashboard_state(entry)
-    print(json.dumps({"ok": True, "youtube": yt_res, "state": str(STATE_JSON)}, ensure_ascii=False))
+    print(json.dumps({"ok": True, "status": status, "platforms": results, "r2": r2_res}, ensure_ascii=False))
     return 0
 
 
