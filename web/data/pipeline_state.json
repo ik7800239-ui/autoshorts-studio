@@ -1,0 +1,29 @@
+{
+  "updated_at": "2027-01-01T12:44:33.962628+00:00",
+  "pipeline_status": "READY",
+  "videos": [
+    {
+      "job_id": "20270101_123728_hi_claude-animation-skills",
+      "title": "Stop making boring reels! 🤯 #shorts",
+      "lang": "hi",
+      "theme": "dark_neon",
+      "repo": "artemnovitckii/claude-animation-skills",
+      "stars": 4885,
+      "url": "https://github.com/artemnovitckii/claude-animation-skills",
+      "emotion_mood": "Energetic & Excited",
+      "voice_engine": "gemini-3.8-flash-tts",
+      "duration": 41.28,
+      "voice_script": "Bina kisi footage ke [chuckles] aise viral animations kaise banate hain? [pause] Meet Claude Animation Skills on GitHub! 16 unique styles like PS2, Roblox, Sims, aur Kurzgesagt. Bas ek skill name dalo aur apni idea type karo [excited], aur booom! Ready-made aesthetic animations mil jayenge. Already 4.9K stars cross ho chuke hain! Try karo aur reel save karlo [whisper].",
+      "created_at": "2027-01-01T12:37:28.454727+00:00",
+      "video_web_path": "media/latest_short.mp4",
+      "poster_web_path": "media/latest_poster.jpg",
+      "audio_web_path": "media/latest_voice.mp3",
+      "youtube": {
+        "ok": false,
+        "skipped": true,
+        "reason": "dry_run enabled"
+      },
+      "drive_url": ""
+    }
+  ]
+}
