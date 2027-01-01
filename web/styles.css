@@ -581,7 +581,11 @@ code {
 .field input:focus, .field select:focus { border-color: var(--lime); }
 .check-field { justify-content: center; }
 .chk { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; color: var(--ink); }
-.actions-inline { flex-direction: row; align-items: center; gap: 14px; flex-wrap: wrap; }
+.actions-inline { flex-direction: row; align-items: center; gap: 12px; flex-wrap: wrap; }
+.inline-copy { display: flex; gap: 8px; align-items: center; }
+.inline-copy input { flex: 1; font-family: var(--mono); font-size: 12px; }
+.conn-note { margin: 0 0 18px; color: var(--muted); font-size: 13.5px; line-height: 1.6; }
+.btn-secondary:disabled, .btn-primary:disabled { opacity: 0.42; cursor: not-allowed; transform: none; }
 
 /* SECRETS */
 .secrets-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
