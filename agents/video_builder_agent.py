@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Agent 2 — Video Builder Agent: Voice (Gemini 3.8 TTS) + Timings + Visuals -> 1080x1920 MP4."""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import sys
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from agents import drive_sync, voice_engine  # noqa: E402
+from renderer import render_short, skills_bridge  # noqa: E402
+
+
+def build(
+    job_path: Path,
+    *,
+    out_dir: Path | None = None,
+    prefer_edge: bool = False,
+    push_drive: bool = True,
+    export_web_demo: bool = False,
+    reuse_voice: bool = False,
+) -> dict[str, Any]:
+    job = json.loads(job_path.read_text(encoding="utf-8"))
+    job_id = job["job_id"]
+    ready_dir = out_dir or (ROOT / "out" / "ready")
+    work_dir = ready_dir / job_id
+    work_dir.mkdir(parents=True, exist_ok=True)
+
+    voice_wav = work_dir / "voice.wav"
+    if reuse_voice and voice_wav.is_file() and voice_wav.stat().st_size > 10000:
+        dur = voice_engine._probe_duration(voice_wav)
+        voice_meta = {
+            "engine": "gemini-3.8-flash-tts",
+            "voice": voice_engine.VOICE_PRESETS.get(job.get("lang", "hi"), voice_engine.VOICE_PRESETS["en"])["gemini"],
+            "duration": round(dur, 3),
+            "path": str(voice_wav),
+            "emotional": True,
+            "reused": True,
+        }
+    else:
+        voice_meta = voice_engine.synthesize_voice(
+            job["voice_script"],
+            job.get("lang", "hi"),
+            voice_wav,
+            prefer_edge=prefer_edge,
+        )
+    duration = float(voice_meta["duration"]) + 0.6
+    timed_words = voice_engine.try_whisper_align(voice_wav, job["voice_script"], float(voice_meta["duration"]))
+
+    out_mp4 = ready_dir / f"{job_id}.mp4"
+    poster_jpg = ready_dir / f"{job_id}.jpg"
+    sheet_jpg = ready_dir / f"{job_id}_sheet.jpg"
+
+    # Optionally check if claude-animation-skills is available (used on GH Actions if installed)
+    skills_dir = skills_bridge.skills_root()
+    render_meta = render_short.render_video(
+        job, voice_wav, timed_words, duration, out_mp4, poster_jpg, sheet_jpg
+    )
+    render_meta["claude_skills_detected"] = bool(skills_dir)
+
+    job["voice"] = voice_meta
+    job["render"] = render_meta
+    job["video_path"] = str(out_mp4)
+    job["poster_path"] = str(poster_jpg)
+    job["sheet_path"] = str(sheet_jpg)
+    job["words_count"] = len(timed_words)
+
+    if export_web_demo:
+        media_dir = ROOT / "web" / "media"
+        media_dir.mkdir(parents=True, exist_ok=True)
+        web_mp4 = media_dir / "latest_short.mp4"
+        web_jpg = media_dir / "latest_poster.jpg"
+        web_sheet = media_dir / "latest_sheet.jpg"
+        web_wav = media_dir / "latest_voice.wav"
+        shutil.copy2(out_mp4, web_mp4)
+        shutil.copy2(poster_jpg, web_jpg)
+        shutil.copy2(sheet_jpg, web_sheet)
+        shutil.copy2(voice_wav, web_wav)
+        job["video_web_path"] = "media/latest_short.mp4"
+        job["poster_web_path"] = "media/latest_poster.jpg"
+        job["audio_web_path"] = "media/latest_voice.wav"
+        job["sheet_web_path"] = "media/latest_sheet.jpg"
+
+    if push_drive:
+        job["drive_video"] = drive_sync.upload_file(out_mp4, "ready", mime_type="video/mp4")
+        job["drive_poster"] = drive_sync.upload_file(poster_jpg, "ready", mime_type="image/jpeg")
+
+    meta_out = ready_dir / f"{job_id}.meta.json"
+    meta_out.write_text(json.dumps(job, indent=2, ensure_ascii=False), encoding="utf-8")
+    job["meta_path"] = str(meta_out)
+    return job
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--job", required=True)
+    ap.add_argument("--out-dir", default="")
+    ap.add_argument("--edge-only", action="store_true")
+    ap.add_argument("--no-drive", action="store_true")
+    ap.add_argument("--export-web-demo", action="store_true")
+    ap.add_argument("--reuse-voice", action="store_true")
+    args = ap.parse_args()
+
+    res = build(
+        Path(args.job),
+        out_dir=Path(args.out_dir) if args.out_dir else None,
+        prefer_edge=args.edge_only,
+        push_drive=not args.no_drive,
+        export_web_demo=args.export_web_demo,
+        reuse_voice=args.reuse_voice,
+    )
+    print(json.dumps({
+        "ok": True,
+        "job_id": res["job_id"],
+        "voice_engine": res["voice"]["engine"],
+        "duration": res["render"]["duration"],
+        "size_mb": res["render"]["size_mb"],
+        "meta_path": res["meta_path"],
+        "video_path": res["video_path"],
+    }, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
