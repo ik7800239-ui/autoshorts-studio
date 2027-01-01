@@ -6,6 +6,8 @@
   const CFG = window.AUTOSHORTS_CONFIG || {};
   const API_BASE = (CFG.apiBaseUrl || "").replace(/\/$/, "");
   const DEFAULT_GOOGLE_CID = CFG.googleOAuthClientId || "";
+  const DEFAULT_META_ID = CFG.metaAppId || "";
+  const DEFAULT_TIKTOK_KEY = CFG.tiktokClientKey || "";
   const LOCAL_KEY = "autoshorts_v4_state";
   const SESSION_KEY = "autoshorts_v4_pass_session";
 
@@ -241,11 +243,25 @@
     });
   }
 
+  const PLAT_DEFAULTS = {
+    youtube: DEFAULT_GOOGLE_CID,
+    gdrive: DEFAULT_GOOGLE_CID,
+    instagram: DEFAULT_META_ID,
+    facebook: DEFAULT_META_ID,
+    tiktok: DEFAULT_TIKTOK_KEY,
+  };
+
   async function connectPlatform(key) {
     const st = $("platGlobalStatus");
     const inp = document.querySelector(`[data-plat-cid="${key}"]`);
-    const cid = (inp?.value || "").trim();
-    if (!cid) { st.textContent = `Enter ${key} Client/App ID first.`; inp?.focus(); return; }
+    const cid = ((inp ? inp.value : "") || localStorage.getItem(PLAT_ID_KEYS[key]) || PLAT_DEFAULTS[key] || "").trim();
+    if (!cid) {
+      st.textContent = `${key} App ID abhi set nahi hai — neeche "Developer settings" mein ek baar add kar do.`;
+      const fold = $("devOauthFold");
+      if (fold) fold.open = true;
+      inp?.focus();
+      return;
+    }
     localStorage.setItem(PLAT_ID_KEYS[key], cid);
 
     if (key === "youtube" || key === "gdrive") {
@@ -304,29 +320,49 @@
 
   function renderPlatforms() {
     const items = [
-      { key: "youtube", name: "YouTube Shorts", desc: "Separate youtube.upload consent page.", placeholder: "Google OAuth Web Client ID", def: DEFAULT_GOOGLE_CID, idle: "Ready" },
-      { key: "gdrive", name: "Google Drive (5 TB)", desc: "Separate drive.file consent page + AutoShorts-Studio folder.", placeholder: "Google OAuth Web Client ID", def: DEFAULT_GOOGLE_CID, idle: "Ready" },
-      { key: "instagram", name: "Instagram Reels", desc: "Separate Meta OAuth page (Business acct + App Review).", placeholder: "Meta App ID", def: "", idle: "App Review" },
-      { key: "facebook", name: "Facebook Reels", desc: "Separate Meta OAuth page (Facebook Page + App Review).", placeholder: "Meta App ID", def: "", idle: "App Review" },
-      { key: "tiktok", name: "TikTok", desc: "Separate TikTok v2 OAuth page (Content Posting API).", placeholder: "TikTok Client Key", def: "", idle: "App Review" },
+      { key: "youtube", name: "YouTube Shorts", desc: "Auto-upload Shorts directly to your YouTube channel.", placeholder: "Google OAuth Web Client ID", def: DEFAULT_GOOGLE_CID, idle: "Ready" },
+      { key: "gdrive", name: "Google Drive (5 TB)", desc: "Save final videos & assets in your AutoShorts-Studio folder.", placeholder: "Google OAuth Web Client ID", def: DEFAULT_GOOGLE_CID, idle: "Ready" },
+      { key: "instagram", name: "Instagram Reels", desc: "Connect your Instagram Business account via Meta OAuth.", placeholder: "Meta App ID", def: DEFAULT_META_ID, idle: "Setup" },
+      { key: "facebook", name: "Facebook Reels", desc: "Connect your Facebook Page via Meta OAuth.", placeholder: "Meta App ID", def: DEFAULT_META_ID, idle: "Setup" },
+      { key: "tiktok", name: "TikTok", desc: "Publish Reels/Videos via TikTok Content Posting API.", placeholder: "TikTok Client Key", def: DEFAULT_TIKTOK_KEY, idle: "Setup" },
     ];
     $("platformsGrid").innerHTML = items.map((p) => {
       const live = Boolean(platTokens[p.key]);
-      const val = localStorage.getItem(PLAT_ID_KEYS[p.key]) || p.def;
+      const configured = Boolean((localStorage.getItem(PLAT_ID_KEYS[p.key]) || p.def || "").trim());
+      const badgeText = live ? "Connected" : (configured ? "Ready" : esc(p.idle));
+      const badgeCls = live ? "pill-ok" : (configured ? "pill-ok" : "pill-warn");
       return `
         <div class="item-card">
           <div class="item-head">
             <div class="item-title">${LOGOS[p.key]}<span>${esc(p.name)}</span></div>
-            <span class="${live ? "pill-ok" : "pill-warn"}">${live ? "Connected" : esc(p.idle)}</span>
+            <span class="${badgeCls}">${badgeText}</span>
           </div>
           <p class="item-desc">${esc(p.desc)}</p>
-          <input data-plat-cid="${esc(p.key)}" type="text" value="${esc(val)}" placeholder="${esc(p.placeholder)}" autocomplete="off" />
-          <div class="auth-btn-row">
-            <button type="button" class="btn-primary conn-btn" data-key="${esc(p.key)}">Connect</button>
+          <div class="auth-btn-row" style="margin-top:auto">
+            <button type="button" class="btn-primary conn-btn" data-key="${esc(p.key)}">${live ? "Reconnect" : "Connect"}</button>
             <button type="button" class="btn-outline disc-btn" data-key="${esc(p.key)}" ${live ? "" : "disabled"}>Disconnect</button>
           </div>
         </div>`;
     }).join("");
+    const devBox = $("devPlatFields");
+    if (devBox) {
+      devBox.innerHTML = items.map((p) => {
+        const val = localStorage.getItem(PLAT_ID_KEYS[p.key]) || p.def || "";
+        return `
+          <div class="field">
+            <label>${esc(p.name)} ID</label>
+            <input data-plat-cid="${esc(p.key)}" type="text" value="${esc(val)}" placeholder="${esc(p.placeholder)}" autocomplete="off" />
+          </div>`;
+      }).join("");
+      devBox.querySelectorAll("[data-plat-cid]").forEach((inp) => {
+        inp.addEventListener("change", () => {
+          const v = inp.value.trim();
+          if (v) localStorage.setItem(PLAT_ID_KEYS[inp.dataset.platCid], v);
+          else localStorage.removeItem(PLAT_ID_KEYS[inp.dataset.platCid]);
+          renderPlatforms();
+        });
+      });
+    }
     $("platformsGrid").querySelectorAll(".conn-btn").forEach((b) => b.addEventListener("click", () => connectPlatform(b.dataset.key)));
     $("platformsGrid").querySelectorAll(".disc-btn").forEach((b) => b.addEventListener("click", () => {
       platTokens[b.dataset.key] = "";

@@ -12,6 +12,8 @@ window.AUTOSHORTS_CONFIG = {
     measurementId: "G-H3RNGVSZTT",
   },
   googleOAuthClientId: "749411115243-c2ftbidjs21mq926b8ocadqkgm3f468p.apps.googleusercontent.com",
+  metaAppId: "",
+  tiktokClientKey: "",
   apiBaseUrl: location.hostname.endsWith("github.io")
     ? "https://autoshorts-studio-ik7800239-ui.vercel.app"
     : "",

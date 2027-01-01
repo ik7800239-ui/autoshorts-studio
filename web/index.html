@@ -254,15 +254,23 @@
         <div class="page-inner">
           <div class="page-head">
             <h2>Connect Upload Platforms</h2>
-            <p>Har platform ka <strong>apna alag Sign-In &amp; Permission page</strong> khulega (zero password storage). Google Web Client ID <code>jarvis-8381b</code> pre-filled hai.</p>
-          </div>
-          <div class="origin-strip">
-            <span class="muted-mono">Authorized JS Origin:</span>
-            <input id="oauthOriginBox" type="text" readonly />
-            <button type="button" id="copyOriginBtn" class="btn-tonal">Copy</button>
+            <p>Bas <strong>Connect</strong> dabao aur apna account allow karo — har platform ka apna alag secure Sign-In page khulega.</p>
           </div>
           <div id="platformsGrid" class="cards-grid"></div>
           <p id="platGlobalStatus" class="muted-mono" style="margin-top:14px"></p>
+
+          <details id="devOauthFold" class="dev-fold">
+            <summary>Developer settings (App owner only)</summary>
+            <div class="dev-fold-body">
+              <div class="origin-strip">
+                <span class="muted-mono">Authorized JS Origin:</span>
+                <input id="oauthOriginBox" type="text" readonly />
+                <button type="button" id="copyOriginBtn" class="btn-tonal">Copy</button>
+              </div>
+              <p class="item-desc" style="margin:0 0 12px">Ek baar apna Client / App ID yahan ya <code>config.js</code> mein set kar do — uske baad sabhi users sirf <strong>Connect</strong> click karke apna account jod sakte hain.</p>
+              <div id="devPlatFields" class="form-grid"></div>
+            </div>
+          </details>
         </div>
       </section>
 
