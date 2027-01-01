@@ -1,0 +1,295 @@
+#!/usr/bin/env python3
+"""Agent 1 — Research Agent: Trending GitHub repos & AI tools -> emotional Shorts job JSON."""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import re
+import sys
+import urllib.parse
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from agents import drive_sync, gemini_client  # noqa: E402
+
+HISTORY_FILE = ROOT / "state" / "history.json"
+DEFAULT_OUT = ROOT / "out" / "jobs" / "today.json"
+UA = "AutoShortsStudio/1.0 (+https://github.com/ik7800239-ui)"
+
+
+def _http_json(url: str, timeout: int = 15) -> Any:
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8", errors="replace"))
+
+
+def load_history() -> list[dict[str, Any]]:
+    if HISTORY_FILE.is_file():
+        try:
+            data = json.loads(HISTORY_FILE.read_text(encoding="utf-8"))
+            if isinstance(data, list):
+                return data
+        except Exception:
+            pass
+    return []
+
+
+def save_history(items: list[dict[str, Any]]) -> None:
+    HISTORY_FILE.parent.mkdir(parents=True, exist_ok=True)
+    HISTORY_FILE.write_text(json.dumps(items[-200:], indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def fetch_trending_github_repos(limit: int = 12) -> list[dict[str, Any]]:
+    since = (dt.date.today() - dt.timedelta(days=45)).isoformat()
+    q = urllib.parse.quote(f"topic:ai OR topic:ai-agents OR topic:animation pushed:>{since} stars:>500")
+    url = f"https://api.github.com/search/repositories?q={q}&sort=stars&order=desc&per_page={limit}"
+    try:
+        data = _http_json(url)
+    except Exception:
+        return []
+    repos: list[dict[str, Any]] = []
+    for item in data.get("items", []):
+        name = item.get("full_name", "")
+        desc = (item.get("description") or "").strip()
+        if not name or any(bad in (name + " " + desc).lower() for bad in ("nsfw", "hentai", "porn", "adult", "casino")):
+            continue
+        repos.append({
+            "source": "github",
+            "id": name,
+            "full_name": name,
+            "name": item.get("name", name.split("/")[-1]),
+            "stars": int(item.get("stargazers_count") or 0),
+            "forks": int(item.get("forks_count") or 0),
+            "language": item.get("language") or "Open Source",
+            "description": desc,
+            "url": item.get("html_url", f"https://github.com/{name}"),
+            "topics": item.get("topics") or [],
+        })
+    return repos
+
+
+def fetch_hn_ai_stories(limit: int = 8) -> list[dict[str, Any]]:
+    try:
+        ids = _http_json("https://hacker-news.firebaseio.com/v0/topstories.json")[:45]
+    except Exception:
+        return []
+    out: list[dict[str, Any]] = []
+    keys = ("ai", "llm", "agent", "github", "open source", "video", "voice", "claude", "gemini", "python")
+    for sid in ids:
+        if len(out) >= limit:
+            break
+        try:
+            st = _http_json(f"https://hacker-news.firebaseio.com/v0/item/{sid}.json", timeout=8)
+        except Exception:
+            continue
+        title = (st.get("title") or "").strip()
+        if not title or not any(k in title.lower() for k in keys):
+            continue
+        out.append({
+            "source": "hackernews",
+            "id": f"hn-{sid}",
+            "full_name": title[:48],
+            "name": title[:28],
+            "stars": int(st.get("score") or 0),
+            "forks": int(st.get("descendants") or 0),
+            "language": "Tech News",
+            "description": title,
+            "url": st.get("url") or f"https://news.ycombinator.com/item?id={sid}",
+            "topics": ["ai", "news"],
+        })
+    return out
+
+
+def pick_candidate(history: list[dict[str, Any]], topic_override: str = "") -> dict[str, Any]:
+    if topic_override.strip():
+        t = topic_override.strip()
+        if "github.com/" in t:
+            m = re.search(r"github\.com/([^/\s]+/[^/\s?#]+)", t)
+            if m:
+                slug = m.group(1).removesuffix(".git")
+                try:
+                    item = _http_json(f"https://api.github.com/repos/{slug}")
+                    return {
+                        "source": "github_override",
+                        "id": item["full_name"],
+                        "full_name": item["full_name"],
+                        "name": item.get("name", slug.split("/")[-1]),
+                        "stars": int(item.get("stargazers_count") or 0),
+                        "forks": int(item.get("forks_count") or 0),
+                        "language": item.get("language") or "Open Source",
+                        "description": (item.get("description") or "").strip(),
+                        "url": item.get("html_url", t),
+                        "topics": item.get("topics") or [],
+                    }
+                except Exception:
+                    pass
+        return {
+            "source": "manual",
+            "id": f"manual-{re.sub(r'[^a-z0-9]+', '-', t.lower())[:32]}",
+            "full_name": t[:60],
+            "name": t[:28],
+            "stars": 0,
+            "forks": 0,
+            "language": "AI Tool",
+            "description": t,
+            "url": "https://github.com/topics/ai-agents",
+            "topics": ["ai", "automation"],
+        }
+
+    seen = {str(h.get("topic_id") or "") for h in history}
+    candidates = fetch_trending_github_repos(15) + fetch_hn_ai_stories(8)
+    for c in candidates:
+        if c["id"] not in seen:
+            return c
+    # Safe evergreen fallback if APIs rate-limit
+    return {
+        "source": "curated",
+        "id": "artemnovitckii/claude-animation-skills",
+        "full_name": "artemnovitckii/claude-animation-skills",
+        "name": "claude-animation-skills",
+        "stars": 4881,
+        "forks": 765,
+        "language": "Python / HTML",
+        "description": "Sixteen animation skills that turn a JSON spec into vertical 1080x1920 reels with zero footage.",
+        "url": "https://github.com/artemnovitckii/claude-animation-skills",
+        "topics": ["animation", "reels", "automation"],
+    }
+
+
+def _fmt_stars(n: int) -> str:
+    if n >= 1000:
+        return f"{n/1000:.1f}K"
+    return str(n)
+
+
+def build_script_and_scenes(candidate: dict[str, Any], lang: str, theme: str) -> dict[str, Any]:
+    stars_str = _fmt_stars(candidate["stars"]) if candidate["stars"] > 0 else "LIVE"
+    lang_label = (
+        "Hinglish (Roman Hindi mixed naturally with English tech words — like Juned Ai / 11Aicode)"
+        if lang == "hi"
+        else "punchy natural English (like Nick Automates / Coding Simplified)"
+    )
+
+    prompt = f"""You are a viral YouTube Shorts / Reels scriptwriter and motion-graphics director.
+Write a crisp 30–42 second vertical Short about this REAL verified project/news:
+
+Name: {candidate['full_name']}
+Stars/Score: {stars_str}
+Language/Stack: {candidate['language']}
+Description: {candidate['description']}
+URL: {candidate['url']}
+Target narration language: {lang_label}
+Visual theme: {theme}
+
+RULES:
+- Output STRICT JSON only.
+- Include natural, genuine human emotion tags inline in `voice_script` (use 3 to 5 tags total): `[excited]`, `[chuckles]`, `[pause]`, `[whisper]`, `[gasps]`, `[serious]`. Keep it authentic like a sharp tech creator — never cringe or robotic.
+- Hook MUST grab attention in the first 2 seconds.
+- Every fact/star count must match the input data above (do not invent fake stats).
+- Return 6 scenes covering the full story seamlessly.
+
+JSON schema:
+{{
+  "title": "Catchy <= 70 char title with 1 emoji and #shorts",
+  "description": "SEO description with repo link and 5 hashtags",
+  "tags": ["ai tools", "github", "automation", "shorts"],
+  "emotion_mood": "Energetic & Excited",
+  "voice_script": "Full 65-95 word spoken script with inline [emotion] tags",
+  "scenes": [
+    {{"type": "hook", "eyebrow": "FREE AI TOOL", "headline": "3-5 WORD BIG HOOK", "sub": "Short punchline", "accent": "orange"}},
+    {{"type": "repo_card", "badge": "01", "stars": "{stars_str}", "repo": "{candidate['full_name']}", "title": "SHORT TITLE", "sub": "Crisp 4-7 word value prop", "lang_tag": "{candidate['language']}"}},
+    {{"type": "steps", "eyebrow": "HOW IT WORKS", "title": "3 SIMPLE STEPS", "items": ["Step 1 short", "Step 2 short", "Step 3 short"]}},
+    {{"type": "terminal", "eyebrow": "ZERO COST SETUP", "command": "git clone ...", "lines": ["Installing...", "Rendering 1080x1920...", "Done in 10s!"], "highlight": "100% FREE"}},
+    {{"type": "graph", "eyebrow": "REAL IMPACT", "label": "COMMUNITY STARS", "metric": "{stars_str}", "values": [12, 24, 38, 61, 88, 100], "sub": "Growing fast on GitHub"}},
+    {{"type": "cta", "eyebrow": "SAVE THIS REEL", "headline": "TRY IT FREE", "sub": "Link in description", "handle": "@AutoShortsAI"}}
+  ]
+}}"""
+
+    model_used, data = gemini_client.generate_json(prompt, temperature=0.72, timeout=60)
+    data["model_used"] = model_used
+    return data
+
+
+def run(
+    *,
+    lang: str = "auto",
+    theme: str = "auto",
+    topic_override: str = "",
+    out_path: Path = DEFAULT_OUT,
+    push_drive: bool = True,
+) -> dict[str, Any]:
+    history = load_history()
+    idx = len(history)
+    if lang == "auto":
+        lang = "hi" if idx % 2 == 0 else "en"
+    if theme == "auto":
+        theme = "dark_neon" if idx % 2 == 0 else "light_blueprint"
+
+    candidate = pick_candidate(history, topic_override=topic_override)
+    script_data = build_script_and_scenes(candidate, lang=lang, theme=theme)
+
+    today = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d_%H%M%S")
+    slug = re.sub(r"[^a-z0-9]+", "-", candidate["name"].lower()).strip("-")[:24] or "short"
+    job_id = f"{today}_{lang}_{slug}"
+
+    job = {
+        "job_id": job_id,
+        "created_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "lang": lang,
+        "theme": theme,
+        "candidate": candidate,
+        "title": script_data["title"],
+        "description": script_data["description"],
+        "tags": script_data.get("tags", ["ai", "github", "shorts"]),
+        "emotion_mood": script_data.get("emotion_mood", "Energetic"),
+        "voice_script": script_data["voice_script"],
+        "scenes": script_data["scenes"],
+        "llm_model": script_data.get("model_used", "gemini"),
+    }
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(job, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    if push_drive:
+        job["drive_job"] = drive_sync.upload_file(out_path, "jobs", mime_type="application/json")
+        out_path.write_text(json.dumps(job, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    history.append({
+        "job_id": job_id,
+        "topic_id": candidate["id"],
+        "title": job["title"],
+        "lang": lang,
+        "theme": theme,
+        "created_at": job["created_at"],
+    })
+    save_history(history)
+    return job
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--lang", choices=["auto", "hi", "en"], default="auto")
+    ap.add_argument("--theme", choices=["auto", "dark_neon", "light_blueprint"], default="auto")
+    ap.add_argument("--topic", default="")
+    ap.add_argument("--out", default=str(DEFAULT_OUT))
+    ap.add_argument("--no-drive", action="store_true")
+    args = ap.parse_args()
+
+    job = run(
+        lang=args.lang,
+        theme=args.theme,
+        topic_override=args.topic,
+        out_path=Path(args.out),
+        push_drive=not args.no_drive,
+    )
+    print(json.dumps({"ok": True, "job_id": job["job_id"], "lang": job["lang"], "theme": job["theme"], "title": job["title"], "out": args.out}, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
