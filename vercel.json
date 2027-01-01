@@ -2,7 +2,7 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "crons": [
-    { "path": "/api/scheduler", "schedule": "*/10 * * * *" }
+    { "path": "/api/scheduler", "schedule": "30 2 * * *" }
   ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/$1" },
