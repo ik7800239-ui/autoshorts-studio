@@ -14,7 +14,14 @@
   let supabaseToken = "";
   let userLabel = "Owner Mode";
   let latestVideo = null;
-  let googleAccessToken = "";
+  const platTokens = { youtube: "", gdrive: "", instagram: "", facebook: "", tiktok: "" };
+  const PLAT_ID_KEYS = {
+    youtube: "autoshorts_cid_youtube",
+    gdrive: "autoshorts_cid_gdrive",
+    instagram: "autoshorts_cid_instagram",
+    facebook: "autoshorts_cid_facebook",
+    tiktok: "autoshorts_cid_tiktok",
+  };
 
   const defaultLocalState = () => ({
     agents: [
@@ -81,8 +88,6 @@
     $("studioApp").classList.remove("hidden");
     sessionStorage.setItem(SESSION_KEY, JSON.stringify({ label, token }));
     $("oauthOriginBox").value = location.origin;
-    const cid = localStorage.getItem("autoshorts_google_client_id");
-    if (cid) $("gClientId").value = cid;
 
     await loadLatestVideo();
     renderAgents();
@@ -195,19 +200,139 @@
     });
   }
 
+  function loadGisScript() {
+    return new Promise((resolve, reject) => {
+      if (window.google?.accounts?.oauth2) return resolve();
+      const s = document.createElement("script");
+      s.src = "https://accounts.google.com/gsi/client";
+      s.async = true;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error("Could not load Google OAuth script."));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function connectPlatformSeparate(key) {
+    const st = $("platGlobalStatus");
+    const cidInput = document.querySelector(`[data-plat-cid="${key}"]`);
+    const cid = (cidInput?.value || "").trim();
+    if (!cid) {
+      st.textContent = `Pehle ${key.toUpperCase()} ka Client/App ID paste karo.`;
+      cidInput?.focus();
+      return;
+    }
+    localStorage.setItem(PLAT_ID_KEYS[key], cid);
+
+    if (key === "youtube" || key === "gdrive") {
+      if (!cid.includes(".apps.googleusercontent.com")) {
+        st.textContent = "Valid Google OAuth Client ID daalo (.apps.googleusercontent.com).";
+        return;
+      }
+      const scope = key === "youtube"
+        ? "https://www.googleapis.com/auth/youtube.upload"
+        : "https://www.googleapis.com/auth/drive.file";
+      st.textContent = `Opening separate ${key === "youtube" ? "YouTube" : "Google Drive"} Sign-In & permission page…`;
+      try {
+        await loadGisScript();
+        const tc = google.accounts.oauth2.initTokenClient({
+          client_id: cid,
+          scope,
+          callback: async (resp) => {
+            if (!resp?.access_token) {
+              st.textContent = `${key} OAuth cancelled/failed: ${resp?.error || "no token"}`;
+              return;
+            }
+            platTokens[key] = resp.access_token;
+            st.textContent = `✓ ${key === "youtube" ? "YouTube Shorts" : "Google Drive"} alag se connect ho gaya!`;
+            if (key === "gdrive") {
+              try {
+                const q = encodeURIComponent("name='AutoShorts-Studio' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+                const lr = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)&pageSize=1`, { headers: { Authorization: `Bearer ${resp.access_token}` } });
+                const ld = await lr.json();
+                let fid = ld.files?.[0]?.id;
+                if (!fid) {
+                  const cr = await fetch("https://www.googleapis.com/drive/v3/files?fields=id", {
+                    method: "POST",
+                    headers: { Authorization: `Bearer ${resp.access_token}`, "Content-Type": "application/json" },
+                    body: JSON.stringify({ name: "AutoShorts-Studio", mimeType: "application/vnd.google-apps.folder" }),
+                  });
+                  fid = (await cr.json()).id;
+                }
+                if (fid) {
+                  localStorage.setItem("autoshorts_gdrive_folder_id", fid);
+                  st.textContent = `✓ Google Drive connected! AutoShorts-Studio Folder ID: ${fid}`;
+                }
+              } catch (e) {
+                st.textContent = `✓ Drive connected (folder note: ${e.message})`;
+              }
+            }
+            renderPlatforms();
+          },
+        });
+        tc.requestAccessToken({ prompt: "consent" });
+      } catch (err) {
+        st.textContent = `${key} error: ${err.message}`;
+      }
+      return;
+    }
+
+    // Separate official OAuth consent page popup for Instagram, Facebook, TikTok
+    const redirectUri = encodeURIComponent(`${API_BASE || location.origin}/api/oauth?callback=${key}`);
+    const state = encodeURIComponent(`web:${key}:${Date.now()}`);
+    let authUrl = "";
+    if (key === "instagram") {
+      authUrl = `https://www.facebook.com/v20.0/dialog/oauth?client_id=${encodeURIComponent(cid)}&redirect_uri=${redirectUri}&scope=instagram_basic,instagram_content_publish,pages_show_list&response_type=code&state=${state}`;
+    } else if (key === "facebook") {
+      authUrl = `https://www.facebook.com/v20.0/dialog/oauth?client_id=${encodeURIComponent(cid)}&redirect_uri=${redirectUri}&scope=pages_manage_posts,pages_read_engagement,pages_show_list&response_type=code&state=${state}`;
+    } else if (key === "tiktok") {
+      authUrl = `https://www.tiktok.com/v2/auth/authorize/?client_key=${encodeURIComponent(cid)}&redirect_uri=${redirectUri}&scope=user.info.basic,video.publish&response_type=code&state=${state}`;
+    }
+    if (authUrl) {
+      window.open(authUrl, `oauth_${key}`, "width=540,height=700,noopener");
+      st.textContent = `Opened separate ${key.toUpperCase()} OAuth consent page! (App Review needed for public users.)`;
+    }
+  }
+
   function renderPlatforms() {
     const items = [
-      { key: "youtube", name: "YouTube Shorts", status: googleAccessToken ? "ok" : "warn", label: googleAccessToken ? "OAuth Live" : "Ready (Google OAuth)", note: "Google Cloud OAuth 2.0 + Production verify for public auto-upload." },
-      { key: "gdrive", name: "Google Drive Vault", status: googleAccessToken ? "ok" : "warn", label: googleAccessToken ? "OAuth Live" : "Ready (Drive v3)", note: "Permanent MP4 archive & job JSON backup." },
-      { key: "instagram", name: "Instagram Reels", status: "warn", label: "Meta App Review", note: "Needs Business/Creator account + Meta Graph API App Review." },
-      { key: "facebook", name: "Facebook Reels", status: "warn", label: "Meta App Review", note: "Needs Facebook Page + Meta App Review." },
-      { key: "tiktok", name: "TikTok", status: "warn", label: "TikTok App Review", note: "Needs TikTok Content Posting API v2 approval." },
+      { key: "youtube", icon: "▶", name: "YouTube Shorts", idPlaceholder: "Google OAuth Client ID (.apps.googleusercontent.com)", note: "Alag YouTube upload permission page (youtube.upload scope only).", badgeIdle: "Google OAuth" },
+      { key: "gdrive", icon: "▲", name: "Google Drive (5 TB Vault)", idPlaceholder: "Google OAuth Client ID (.apps.googleusercontent.com)", note: "Alag Drive permission page (drive.file scope) + AutoShorts-Studio folder auto-create.", badgeIdle: "Drive v3 OAuth" },
+      { key: "instagram", icon: "◎", name: "Instagram Reels", idPlaceholder: "Meta App ID (numeric)", note: "Alag Meta OAuth page (needs Business/Creator acct + App Review).", badgeIdle: "Meta OAuth" },
+      { key: "facebook", icon: "f", name: "Facebook Reels", idPlaceholder: "Meta App ID (numeric)", note: "Alag Facebook Page OAuth page (needs Page + App Review).", badgeIdle: "Meta OAuth" },
+      { key: "tiktok", icon: "♪", name: "TikTok", idPlaceholder: "TikTok Client Key", note: "Alag TikTok v2 OAuth page (Content Posting API review).", badgeIdle: "TikTok OAuth" },
     ];
-    $("platformsList").innerHTML = items.map((p) => `
-      <div class="scard">
-        <div class="scard-head"><span>${esc(p.name)}</span><span class="badge ${p.status}">${esc(p.label)}</span></div>
-        <div class="scard-sub">${esc(p.note)}</div>
-      </div>`).join("");
+    $("platformsList").innerHTML = items.map((p) => {
+      const live = Boolean(platTokens[p.key]);
+      const savedId = localStorage.getItem(PLAT_ID_KEYS[p.key]) || (p.key === "gdrive" || p.key === "youtube" ? localStorage.getItem("autoshorts_google_client_id") || "" : "");
+      return `
+        <div class="scard">
+          <div class="scard-head">
+            <span>${p.icon} ${esc(p.name)}</span>
+            <span class="badge ${live ? "ok" : "warn"}">${live ? "Connected ✓" : esc(p.badgeIdle)}</span>
+          </div>
+          <div class="scard-sub">${esc(p.note)}</div>
+          <input data-plat-cid="${esc(p.key)}" type="text" value="${esc(savedId)}" placeholder="${esc(p.idPlaceholder)}" autocomplete="off" />
+          <div class="btn-pair">
+            <button type="button" class="btn-primary small connect-plat-btn" data-key="${esc(p.key)}">Connect ${esc(p.name.split(" ")[0])}</button>
+            <button type="button" class="btn-ghost disconnect-plat-btn" data-key="${esc(p.key)}" ${live ? "" : "disabled"}>Disconnect</button>
+          </div>
+        </div>`;
+    }).join("");
+
+    $("platformsList").querySelectorAll(".connect-plat-btn").forEach((b) => {
+      b.addEventListener("click", () => connectPlatformSeparate(b.dataset.key));
+    });
+    $("platformsList").querySelectorAll(".disconnect-plat-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        const key = b.dataset.key;
+        if (platTokens[key] && (key === "youtube" || key === "gdrive") && window.google?.accounts?.oauth2) {
+          try { google.accounts.oauth2.revoke(platTokens[key], () => {}); } catch {}
+        }
+        platTokens[key] = "";
+        $("platGlobalStatus").textContent = `${key} disconnected.`;
+        renderPlatforms();
+      });
+    });
   }
 
   async function searchCatalog(query) {
@@ -254,12 +379,12 @@
   }
 
   function triggerDirectOrQueuedUpload() {
-    if (!googleAccessToken) {
+    if (!platTokens.youtube) {
       openDrawer("platforms");
-      appendMessage("assistant", "Upload karne ke liye left menu ke **Platforms (OAuth)** tab mein apna Google OAuth Client ID daal kar **Connect YT + Drive** dabao (zero password stored!).");
+      appendMessage("assistant", "YouTube par upload ke liye left menu **Platforms (OAuth)** mein **Connect YouTube** button click karke alag YouTube permission allow karo!");
       return;
     }
-    appendMessage("assistant", "OAuth active hai! Direct browser-to-YouTube upload queued (`preview_approve` verified).");
+    appendMessage("assistant", "YouTube OAuth live hai! Direct browser-to-YouTube upload ready hai (`preview_approve` verified).");
   }
 
   async function handleChatSubmit(text) {
@@ -473,32 +598,7 @@
       renderSchedules();
     });
 
-    $("copyOriginBtn").addEventListener("click", () => { navigator.clipboard?.writeText(location.origin).catch(() => {}); $("copyOriginBtn").textContent = "Copied ✓"; });
-    $("connectYtBtn").addEventListener("click", async () => {
-      const cid = $("gClientId").value.trim();
-      if (!cid.includes(".apps.googleusercontent.com")) {
-        $("ytConnStatus").textContent = "Valid Google OAuth Client ID paste karo.";
-        return;
-      }
-      localStorage.setItem("autoshorts_google_client_id", cid);
-      const s = document.createElement("script");
-      s.src = "https://accounts.google.com/gsi/client";
-      s.onload = () => {
-        const tc = google.accounts.oauth2.initTokenClient({
-          client_id: cid,
-          scope: "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/drive.file",
-          callback: (resp) => {
-            if (resp?.access_token) {
-              googleAccessToken = resp.access_token;
-              $("ytConnStatus").textContent = "✓ YouTube & Drive OAuth connected!";
-              renderPlatforms();
-            }
-          },
-        });
-        tc.requestAccessToken({ prompt: "consent" });
-      };
-      document.head.appendChild(s);
-    });
+    $("copyOriginBtn").addEventListener("click", () => { navigator.clipboard?.writeText(location.origin).catch(() => {}); $("copyOriginBtn").textContent = "Copied ✓"; setTimeout(() => ($("copyOriginBtn").textContent = "Copy Origin"), 1500); });
 
     $("sheetThumb").addEventListener("click", () => $("sheetModal").classList.remove("hidden"));
     $("closeModalBtn").addEventListener("click", () => $("sheetModal").classList.add("hidden"));
