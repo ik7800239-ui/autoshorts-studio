@@ -5,6 +5,10 @@
   const PASS_SHA256 = "f735b7a9b71b45617f16c855d4aa6074d96431e8d65fc7a78cf75a38e9793c1b";
   const SESSION_KEY = "autoshorts_studio_unlocked_v1";
   const PAT_KEY = "autoshorts_gh_pat_local";
+  const GCLIENT_KEY = "autoshorts_google_client_id";
+  const GFOLDER_KEY = "autoshorts_gdrive_folder_id";
+  let googleAccessToken = "";
+  let latestVideoMeta = null;
 
   const $ = (id) => document.getElementById(id);
 
@@ -121,6 +125,11 @@
     loadTopicRadar();
     const savedPat = localStorage.getItem(PAT_KEY);
     if (savedPat) $("ghToken").value = savedPat;
+    if ($("oauthOriginBox")) $("oauthOriginBox").value = window.location.origin;
+    const savedCid = localStorage.getItem(GCLIENT_KEY);
+    if (savedCid && $("gClientId")) $("gClientId").value = savedCid;
+    const savedFid = localStorage.getItem(GFOLDER_KEY);
+    if (savedFid && $("driveFolderOut")) $("driveFolderOut").value = savedFid;
   }
 
   function lockStudio() {
@@ -158,6 +167,7 @@
       }
       if (videos.length > 0) {
         const v = videos[0];
+        latestVideoMeta = v;
         $("latestTitle").textContent = v.title || "Latest AI Short";
         $("latestRepoLink").textContent = v.repo || "Open Source";
         $("latestRepoLink").href = v.url || "https://github.com";
@@ -282,6 +292,178 @@
     $("sheetModal").addEventListener("click", (e) => {
       if (e.target === $("sheetModal")) $("sheetModal").classList.add("hidden");
     });
+
+    if ($("copyOriginBtn")) {
+      $("copyOriginBtn").addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(window.location.origin);
+          $("copyOriginBtn").textContent = "Copied ✓";
+          setTimeout(() => ($("copyOriginBtn").textContent = "Copy"), 1500);
+        } catch {
+          $("oauthOriginBox").select();
+        }
+      });
+    }
+    if ($("copyFolderBtn")) {
+      $("copyFolderBtn").addEventListener("click", async () => {
+        const val = $("driveFolderOut").value.trim();
+        if (!val) return;
+        try {
+          await navigator.clipboard.writeText(val);
+          $("copyFolderBtn").textContent = "Copied ✓";
+          setTimeout(() => ($("copyFolderBtn").textContent = "Copy"), 1500);
+        } catch {}
+      });
+    }
+
+    const loadGisScript = () => new Promise((resolve, reject) => {
+      if (window.google && window.google.accounts && window.google.accounts.oauth2) return resolve();
+      const s = document.createElement("script");
+      s.src = "https://accounts.google.com/gsi/client";
+      s.async = true;
+      s.defer = true;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error("Failed to load Google Identity Services script."));
+      document.head.appendChild(s);
+    });
+
+    const setYtConnected = (token) => {
+      googleAccessToken = token;
+      const connected = Boolean(token);
+      $("createDriveBtn").disabled = !connected;
+      $("uploadNowYtBtn").disabled = !connected;
+      $("disconnectYtBtn").classList.toggle("hidden", !connected);
+      $("ytConnBadge").textContent = connected ? "✓ Connected (OAuth live)" : "Not connected";
+      $("ytConnBadge").style.color = connected ? "var(--lime)" : "var(--muted)";
+    };
+
+    if ($("connectYtBtn")) {
+      $("connectYtBtn").addEventListener("click", async () => {
+        const cid = $("gClientId").value.trim();
+        const st = $("ytConnStatus");
+        if (!cid || !cid.includes(".apps.googleusercontent.com")) {
+          st.textContent = "Valid Google OAuth 2.0 Client ID daalo (.apps.googleusercontent.com).";
+          $("gClientId").focus();
+          return;
+        }
+        localStorage.setItem(GCLIENT_KEY, cid);
+        st.textContent = "Opening Google OAuth consent…";
+        try {
+          await loadGisScript();
+          const tokenClient = window.google.accounts.oauth2.initTokenClient({
+            client_id: cid,
+            scope: "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/drive.file",
+            callback: (resp) => {
+              if (resp && resp.access_token) {
+                setYtConnected(resp.access_token);
+                st.textContent = "✓ YouTube & Google Drive connected! Ab Drive Folder banao ya Latest Short direct upload karo.";
+              } else {
+                st.textContent = `OAuth error: ${(resp && resp.error) || "cancelled"}`;
+              }
+            },
+          });
+          tokenClient.requestAccessToken({ prompt: "consent" });
+        } catch (err) {
+          st.textContent = `Connect failed: ${err.message}`;
+        }
+      });
+    }
+
+    if ($("disconnectYtBtn")) {
+      $("disconnectYtBtn").addEventListener("click", () => {
+        if (googleAccessToken && window.google && window.google.accounts && window.google.accounts.oauth2) {
+          try { window.google.accounts.oauth2.revoke(googleAccessToken, () => {}); } catch {}
+        }
+        setYtConnected("");
+        $("ytConnStatus").textContent = "Disconnected cleanly.";
+      });
+    }
+
+    if ($("createDriveBtn")) {
+      $("createDriveBtn").addEventListener("click", async () => {
+        const st = $("ytConnStatus");
+        if (!googleAccessToken) return;
+        st.textContent = "Checking Google Drive for AutoShorts-Studio folder…";
+        try {
+          const q = encodeURIComponent("name='AutoShorts-Studio' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+          const listRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)&pageSize=1`, {
+            headers: { Authorization: `Bearer ${googleAccessToken}` },
+          });
+          const listData = await listRes.json();
+          let fid = listData.files && listData.files[0] && listData.files[0].id;
+          if (!fid) {
+            const createRes = await fetch("https://www.googleapis.com/drive/v3/files?fields=id,name", {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${googleAccessToken}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ name: "AutoShorts-Studio", mimeType: "application/vnd.google-apps.folder" }),
+            });
+            const created = await createRes.json();
+            if (!createRes.ok || !created.id) throw new Error((created.error && created.error.message) || `HTTP ${createRes.status}`);
+            fid = created.id;
+          }
+          $("driveFolderOut").value = fid;
+          localStorage.setItem(GFOLDER_KEY, fid);
+          st.textContent = `✓ Drive folder ready! ID: ${fid} (save this as GDRIVE_FOLDER_ID in GitHub Secrets).`;
+        } catch (err) {
+          st.textContent = `Drive error: ${err.message}`;
+        }
+      });
+    }
+
+    if ($("uploadNowYtBtn")) {
+      $("uploadNowYtBtn").addEventListener("click", async () => {
+        const st = $("ytConnStatus");
+        if (!googleAccessToken) return;
+        const v = latestVideoMeta || {};
+        const mp4Url = v.video_web_path || "media/latest_short.mp4";
+        st.textContent = "Fetching MP4 & uploading to YouTube Shorts…";
+        try {
+          const mp4Resp = await fetch(mp4Url);
+          if (!mp4Resp.ok) throw new Error(`MP4 fetch HTTP ${mp4Resp.status}`);
+          const blob = await mp4Resp.blob();
+          const title = String(v.title || "AI GitHub Short #shorts").slice(0, 95);
+          const privacy = $("ytUploadPrivacy").value;
+          const metadata = {
+            snippet: {
+              title: title.toLowerCase().includes("#shorts") ? title : `${title.slice(0, 86)} #shorts`,
+              description: `${v.repo ? `Repo: ${v.url || `https://github.com/${v.repo}`}\n\n` : ""}#shorts #aitools #github #automation`,
+              tags: ["ai tools", "github", "automation", "shorts"],
+              categoryId: "28",
+            },
+            status: { privacyStatus: privacy, selfDeclaredMadeForKids: false },
+          };
+          const initRes = await fetch("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${googleAccessToken}`,
+              "Content-Type": "application/json; charset=UTF-8",
+              "X-Upload-Content-Length": String(blob.size),
+              "X-Upload-Content-Type": "video/mp4",
+            },
+            body: JSON.stringify(metadata),
+          });
+          if (!initRes.ok) {
+            const errTxt = await initRes.text();
+            throw new Error(`Init HTTP ${initRes.status}: ${errTxt.slice(0, 160)}`);
+          }
+          const uploadUrl = initRes.headers.get("Location");
+          if (!uploadUrl) throw new Error("Missing resumable upload URL.");
+          const putRes = await fetch(uploadUrl, {
+            method: "PUT",
+            headers: { "Content-Type": "video/mp4" },
+            body: blob,
+          });
+          const uploaded = await putRes.json();
+          if (!putRes.ok || !uploaded.id) throw new Error((uploaded.error && uploaded.error.message) || `Upload HTTP ${putRes.status}`);
+          st.innerHTML = `✓ Uploaded! <a href="https://youtube.com/shorts/${escapeHtml(uploaded.id)}" target="_blank" rel="noopener" style="color:var(--lime)">Watch Short ↗</a> (${escapeHtml(privacy)})`;
+        } catch (err) {
+          st.textContent = `YouTube upload failed: ${err.message}`;
+        }
+      });
+    }
 
     $("dispatchForm").addEventListener("submit", async (e) => {
       e.preventDefault();
