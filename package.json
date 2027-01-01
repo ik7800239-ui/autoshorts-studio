@@ -1,0 +1,7 @@
+{
+  "name": "autoshorts-studio",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AutoShorts Studio v2 — Multi-User SaaS 4-Agent AI Shorts Platform"
+}
