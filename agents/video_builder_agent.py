@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from agents import drive_sync, voice_engine  # noqa: E402
-from renderer import render_short, skills_bridge  # noqa: E402
+from renderer import skills_bridge, universal_engine  # noqa: E402
 
 
 def build(
@@ -56,10 +56,9 @@ def build(
     poster_jpg = ready_dir / f"{job_id}.jpg"
     sheet_jpg = ready_dir / f"{job_id}_sheet.jpg"
 
-    # Optionally check if claude-animation-skills is available (used on GH Actions if installed)
     skills_dir = skills_bridge.skills_root()
-    render_meta = render_short.render_video(
-        job, voice_wav, timed_words, duration, out_mp4, poster_jpg, sheet_jpg
+    render_meta = universal_engine.render_universal(
+        job, voice_wav, timed_words, duration, out_mp4, poster_jpg, sheet_jpg, work_dir
     )
     render_meta["claude_skills_detected"] = bool(skills_dir)
 
