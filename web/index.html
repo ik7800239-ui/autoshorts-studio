@@ -198,10 +198,29 @@
       <main id="chatStream" class="chat-stream" aria-live="polite">
         <div class="quick-prompts">
           <button type="button" class="qchip" data-cmd="Latest video preview dikhao">▶ Latest video</button>
-          <button type="button" class="qchip" data-cmd="Aaj AI agents pe Hinglish Short banao">🎬 Make Hinglish Short</button>
+          <button type="button" class="qchip" data-cmd="Horror mystery story video banao AI cinema mode mein">👻 AI Horror Story</button>
+          <button type="button" class="qchip" data-cmd="Funny WhatsApp chat comedy reel banao Hinglish mein">💬 WhatsApp Chat Reel</button>
+          <button type="button" class="qchip" data-cmd="Aaj AI agents pe Hinglish Short banao">🎬 Motion Cards Short</button>
           <button type="button" class="qchip" data-cmd="Roz 19:30 IST YouTube+Instagram schedule set karo">🕒 Schedule 19:30 IST</button>
-          <button type="button" class="qchip" data-cmd="Agent 2 ko openrouter/llama-3.3-70b pe switch karo">🔌 Switch Agent 2</button>
-          <button type="button" class="qchip" data-cmd="Status dikhao">📊 Pipeline status</button>
+          <button type="button" class="qchip" data-cmd="Status dikhao">📊 Status</button>
+        </div>
+        <div class="mode-strip">
+          <span class="mono-dim">Video Style:</span>
+          <select id="chatVideoMode" class="mode-select">
+            <option value="motion_cards">🎨 Motion Cards (Dark/Blueprint)</option>
+            <option value="ai_story_cinema">🎬 AI Cinema Story (Flux + Ken Burns)</option>
+            <option value="chat_whatsapp">💬 WhatsApp Chat Story</option>
+            <option value="stock_broll">📹 Stock B-Roll (Pexels/Pixabay)</option>
+            <option value="ai_video_api">✨ AI Video API (Fal.ai/Veo)</option>
+            <option value="claude_skills">🧊 Claude Animation Skills (16 Styles)</option>
+          </select>
+          <select id="chatMood" class="mode-select">
+            <option value="cinematic_dark">Mood: Cinematic Dark</option>
+            <option value="horror_dark">Mood: Horror Dark</option>
+            <option value="cinematic_gold">Mood: Cinematic Gold</option>
+            <option value="neon_cyber">Mood: Neon Cyber</option>
+            <option value="warm_story">Mood: Warm Story</option>
+          </select>
         </div>
         <div id="messagesList" class="messages-list"></div>
       </main>
