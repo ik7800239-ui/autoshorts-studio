@@ -61,6 +61,7 @@
       <nav class="nav-links">
         <a href="#pipeline">Pipeline</a>
         <a href="#latest">Latest Short</a>
+        <a href="#connect">Connect YT</a>
         <a href="#radar">Topic Radar</a>
         <a href="#dispatch">Run Now</a>
         <a href="#secrets">Secrets</a>
@@ -242,6 +243,61 @@
             <div class="eyebrow" style="color:#2563EB">THEME B · LIGHT BLUEPRINT</div>
             <h4>Graph-Paper Grid + Terminal</h4>
             <p>Crisp architectural paper grid, typing macOS terminal, boxed word highlights, ruler ticks, and cobalt data charts.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONNECT YOUTUBE & DRIVE (Google OAuth — Inside Unlocked Studio Only) -->
+      <section id="connect" class="section reveal">
+        <div class="sec-head">
+          <div>
+            <div class="eyebrow">GOOGLE OAUTH 2.0 · NO SEPARATE BACKEND</div>
+            <h3>Connect YouTube &amp; Google Drive</h3>
+          </div>
+          <span id="ytConnBadge" class="mono-dim">Not connected</span>
+        </div>
+        <div class="dispatch-card">
+          <p class="conn-note">
+            YouTube par video upload aur Drive save karne ke liye plain API Key kaam nahi karti — bas apne <strong>Google Cloud</strong> project mein
+            <code>YouTube Data API v3</code> &amp; <code>Google Drive API</code> enable karke <strong>OAuth 2.0 Client ID (Web app)</strong> yahan paste karo aur 1 click mein connect karo.
+            <em>(Client ID sirf tumhare browser ke <code>localStorage</code> mein save hota hai — GitHub/server par nahi.)</em>
+          </p>
+          <div class="dispatch-form">
+            <div class="field wide">
+              <label for="oauthOriginBox">1. Add this exact Authorized JavaScript Origin in Google Cloud Console</label>
+              <div class="inline-copy">
+                <input id="oauthOriginBox" type="text" readonly />
+                <button type="button" id="copyOriginBtn" class="btn-secondary small">Copy</button>
+              </div>
+            </div>
+            <div class="field wide">
+              <label for="gClientId">2. Google OAuth 2.0 Client ID</label>
+              <input id="gClientId" type="text" placeholder="1234567890-xxxx.apps.googleusercontent.com" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="ytUploadPrivacy">Upload Privacy</label>
+              <select id="ytUploadPrivacy">
+                <option value="public">public (requires OAuth Prod/verified)</option>
+                <option value="unlisted">unlisted (safe instant test)</option>
+                <option value="private">private</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="driveFolderOut">Drive Root Folder ID (auto-created)</label>
+              <div class="inline-copy">
+                <input id="driveFolderOut" type="text" readonly placeholder="Click Create/Find Drive Folder →" />
+                <button type="button" id="copyFolderBtn" class="btn-secondary small">Copy</button>
+              </div>
+            </div>
+            <div class="field wide actions-inline">
+              <button type="button" id="connectYtBtn" class="btn-primary">🔗 Connect YouTube &amp; Drive</button>
+              <button type="button" id="createDriveBtn" class="btn-secondary" disabled>📁 Find / Create Drive Folder</button>
+              <button type="button" id="uploadNowYtBtn" class="btn-secondary" disabled>⬆ Upload Latest Short to YouTube</button>
+              <button type="button" id="disconnectYtBtn" class="btn-ghost hidden">Disconnect</button>
+            </div>
+            <div class="field wide">
+              <span id="ytConnStatus" class="mono-dim">Tip: Roz subah 08:00 IST GitHub Actions auto-upload ke liye Refresh Token chahiye (neeche Secrets section dekho). Browser OAuth se turant 1-click upload ho jayega!</span>
+            </div>
           </div>
         </div>
       </section>
