@@ -1,7 +1,51 @@
 {
-  "updated_at": "2027-01-01T12:44:33.962628+00:00",
-  "pipeline_status": "READY",
+  "updated_at": "2027-01-01T15:16:39.174151+00:00",
+  "pipeline_status": "AWAITING_APPROVAL",
   "videos": [
+    {
+      "job_id": "20270101_151509_hi_haunted-abandoned-railwa",
+      "title": "India's Scariest AI Ghost Train Mystery! 👻 #shorts",
+      "lang": "hi",
+      "theme": "dark_neon",
+      "status": "awaiting_approval",
+      "upload_mode": "preview_approve",
+      "platforms": {
+        "youtube": {
+          "ok": false,
+          "skipped": true,
+          "reason": "awaiting_approval / dry_run"
+        }
+      },
+      "repo": "Haunted abandoned railway station at midnight mystery story ",
+      "stars": 0,
+      "url": "https://github.com/topics/ai-agents",
+      "emotion_mood": "Dark & Suspenseful",
+      "qa_report": {
+        "qa_passed": true,
+        "hook_score": 95,
+        "policy_notes": "Clean, original educational tech content with high viewer retention pacing.",
+        "seo_title_yt": "India's Scariest AI Ghost Train Mystery! 👻 #shorts",
+        "caption_ig_fb": "Can AI recreate India's most haunted railway station at midnight? We tested it! 🚂👻 Build your own cinematic horror stories using open-source AI tools today. #AIHorror #GhostTrain #TechReels #GitHub #ArtificialIntelligence",
+        "caption_tiktok": "Building a haunted midnight train with AI 🚂👻 #AITools #HorrorStory #GitHub #TechTok",
+        "thumbnail_headline": "MIDNIGHT GHOST TRAIN",
+        "refined_voice_script": "India ka sabse darawana haunted railway station [whisper]... raat ke barah baje wahan achanak train ki patriyon par aawaz aati hai! [gasps] Yeh koi aam kahani nahi hai, humne AI tools ka use karke iska pura cinematic mystery story create kiya hai. [pause] Agar aapko bhi aisi chilling stories pasand hain, toh [excited] GitHub par aisi amazing AI agents repositories explore karo aur apni khud ki horror film banao! [chuckles] Try karo aur link description mein check karna mat bhoolna.",
+        "model_used": "gemini-3.5-flash-lite",
+        "flagged_terms": []
+      },
+      "voice_engine": "gemini-3.8-flash-tts",
+      "duration": 48.58,
+      "voice_script": "India ka sabse darawana haunted railway station [whisper]... raat ke barah baje wahan achanak train ki patriyon par aawaz aati hai! [gasps] Yeh koi aam kahani nahi hai, humne AI tools ka use karke iska pura cinematic mystery story create kiya hai. [pause] Agar aapko bhi aisi chilling stories pasand hain, toh [excited] GitHub par aisi amazing AI agents repositories explore karo aur apni khud ki horror film banao! [chuckles] Try karo aur link description mein check karna mat bhoolna.",
+      "created_at": "2027-01-01T15:15:09.344882+00:00",
+      "video_web_path": "media/latest_short.mp4",
+      "poster_web_path": "media/latest_poster.jpg",
+      "audio_web_path": "media/latest_voice.wav",
+      "youtube": {
+        "ok": false,
+        "skipped": true,
+        "reason": "awaiting_approval / dry_run"
+      },
+      "drive_url": ""
+    },
     {
       "job_id": "20270101_123728_hi_claude-animation-skills",
       "title": "Stop making boring reels! 🤯 #shorts",
