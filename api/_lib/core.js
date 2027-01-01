@@ -1,0 +1,127 @@
+import crypto from "node:crypto";
+
+export function cors(res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET,POST,PATCH,DELETE,OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type,Authorization");
+}
+
+export function json(res, status, data) {
+  cors(res);
+  res.statusCode = status;
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.end(JSON.stringify(data));
+}
+
+export async function readBody(req) {
+  if (req.body && typeof req.body === "object") return req.body;
+  const chunks = [];
+  for await (const ch of req) chunks.push(ch);
+  const raw = Buffer.concat(chunks).toString("utf8").trim();
+  return raw ? JSON.parse(raw) : {};
+}
+
+function getMasterKey() {
+  const raw = (process.env.VAULT_MASTER_KEY || "").trim();
+  if (!raw) return null;
+  if (/^[0-9a-fA-F]{64}$/.test(raw)) return Buffer.from(raw, "hex");
+  return crypto.createHash("sha256").update(raw).digest();
+}
+
+export function encryptSecret(plain) {
+  if (!plain) return "";
+  const key = getMasterKey();
+  if (!key) throw new Error("VAULT_MASTER_KEY env var is not configured.");
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
+  const enc = Buffer.concat([cipher.update(String(plain), "utf8"), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `${iv.toString("base64url")}.${tag.toString("base64url")}.${enc.toString("base64url")}`;
+}
+
+export function decryptSecret(blob) {
+  if (!blob) return "";
+  const key = getMasterKey();
+  if (!key) throw new Error("VAULT_MASTER_KEY env var is not configured.");
+  const [ivB64, tagB64, ctB64] = String(blob).split(".");
+  if (!ivB64 || !tagB64 || !ctB64) return "";
+  const decipher = crypto.createDecipheriv("aes-256-gcm", key, Buffer.from(ivB64, "base64url"));
+  decipher.setAuthTag(Buffer.from(tagB64, "base64url"));
+  const dec = Buffer.concat([decipher.update(Buffer.from(ctB64, "base64url")), decipher.final()]);
+  return dec.toString("utf8");
+}
+
+export function maskSecret(plain) {
+  const s = String(plain || "").trim();
+  if (!s) return "";
+  if (s.length <= 8) return "••••";
+  return `${s.slice(0, 3)}••••${s.slice(-4)}`;
+}
+
+export function supabaseReady() {
+  return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY);
+}
+
+export async function requireUser(req) {
+  const auth = req.headers.authorization || "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  if (!token || !supabaseReady()) return null;
+
+  const base = process.env.SUPABASE_URL.replace(/\/$/, "");
+  const r = await fetch(`${base}/auth/v1/user`, {
+    headers: {
+      apikey: process.env.SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  if (!r.ok) return null;
+  const user = await r.json();
+  return user && user.id ? { ...user, access_token: token } : null;
+}
+
+export async function sbFetch(path, { method = "GET", token = "", service = false, body = null, prefer = "" } = {}) {
+  const base = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
+  const key = service ? process.env.SUPABASE_SERVICE_ROLE_KEY : process.env.SUPABASE_ANON_KEY;
+  if (!base || !key) throw new Error("Supabase environment variables are missing.");
+  const headers = {
+    apikey: key,
+    Authorization: `Bearer ${service ? key : token}`,
+    Accept: "application/json",
+  };
+  if (prefer) headers.Prefer = prefer;
+  if (body !== null) headers["Content-Type"] = "application/json";
+  const r = await fetch(`${base}/rest/v1/${path}`, {
+    method,
+    headers,
+    body: body !== null ? JSON.stringify(body) : undefined,
+  });
+  const txt = await r.text();
+  let parsed = null;
+  try {
+    parsed = txt ? JSON.parse(txt) : null;
+  } catch {
+    parsed = txt;
+  }
+  if (!r.ok) {
+    throw new Error(`Supabase ${method} ${path} HTTP ${r.status}: ${String(txt).slice(0, 220)}`);
+  }
+  return parsed;
+}
+
+export async function dispatchGithubPipeline(inputs) {
+  const pat = (process.env.GITHUB_DISPATCH_TOKEN || "").trim();
+  const repo = (process.env.GITHUB_REPO || "ik7800239-ui/autoshorts-studio").trim();
+  if (!pat) return { ok: false, skipped: true, reason: "GITHUB_DISPATCH_TOKEN not set on server." };
+  const r = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/daily_pipeline.yml/dispatches`, {
+    method: "POST",
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${pat}`,
+      "Content-Type": "application/json",
+      "X-GitHub-Api-Version": "2022-11-28",
+    },
+    body: JSON.stringify({ ref: "main", inputs }),
+  });
+  if (r.status === 204) return { ok: true, status: 204 };
+  return { ok: false, status: r.status, error: (await r.text()).slice(0, 200) };
+}
