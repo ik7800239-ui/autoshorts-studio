@@ -1,7 +1,51 @@
 {
-  "updated_at": "2027-01-02T16:24:01.265294+00:00",
+  "updated_at": "2027-01-02T16:41:06.061106+00:00",
   "pipeline_status": "AWAITING_APPROVAL",
   "videos": [
+    {
+      "job_id": "20270102_164044_hi_advanced-video-editing-a",
+      "title": "Pro Video Editing Kaise Sikhe? 🎬 #shorts",
+      "lang": "hi",
+      "theme": "light_blueprint",
+      "status": "awaiting_approval",
+      "upload_mode": "preview_approve",
+      "platforms": {
+        "youtube": {
+          "ok": false,
+          "skipped": true,
+          "reason": "awaiting_approval / dry_run"
+        }
+      },
+      "repo": "Advanced Video Editing and Motion Graphics Masterclass",
+      "stars": 0,
+      "url": "",
+      "emotion_mood": "Cinematic & Energetic",
+      "qa_report": {
+        "qa_passed": true,
+        "hook_score": 92,
+        "policy_notes": "Clean, original educational tech content",
+        "seo_title_yt": "Pro Video Editing Kaise Sikhe? 🎬 #shorts",
+        "caption_ig_fb": "Apne video editing skills ko agle level par le jao! Hollywood jaisi pro techniques ab ek hi masterclass me. 🚀🔥\n\n#VideoEditing #PremierePro #ContentCreator #Filmmaking #Masterclass",
+        "caption_tiktok": "Pro level editing secrets unlocked! 🎬🔥\n\n#EditingTips #PremierePro #VFX #TechTok",
+        "thumbnail_headline": "PRO EDITING SECRETS",
+        "refined_voice_script": "Kya aapka video editing boring lagta hai? Kolder Creative aur Premiere Pro ki pro techniques se apne videos ko Hollywood level banao! Smartphone filmmaking se le kar live sports editing tak, sab seekho ek hi masterclass me. Fast cut transitions, Apple-style motion graphics, aur advanced storytelling ki secret masterclass ab live hai. Level up karo apna skill set aaj hi, ise miss mat karna!",
+        "model_used": "gemini-3.5-flash-lite",
+        "flagged_terms": []
+      },
+      "voice_engine": "gemini-3.8-flash-tts",
+      "duration": 21.91,
+      "voice_script": "Kya aapka video editing boring lagta hai? Kolder Creative aur Premiere Pro ki pro techniques se apne videos ko Hollywood level banao! Smartphone filmmaking se le kar live sports editing tak, sab seekho ek hi masterclass me. Fast cut transitions, Apple-style motion graphics, aur advanced storytelling ki secret masterclass ab live hai. Level up karo apna skill set aaj hi, ise miss mat karna!",
+      "created_at": "2027-01-02T16:40:44.464003+00:00",
+      "video_web_path": "media/20270102_164044_hi_advanced-video-editing-a.mp4",
+      "poster_web_path": "media/20270102_164044_hi_advanced-video-editing-a.jpg",
+      "audio_web_path": "media/latest_voice.wav",
+      "youtube": {
+        "ok": false,
+        "skipped": true,
+        "reason": "awaiting_approval / dry_run"
+      },
+      "drive_url": ""
+    },
     {
       "job_id": "20270102_162326_hi_top-3-ai-3d-engines",
       "title": "Top 3 AI 3D Engines Game Changer! 🚀 #shorts",
