@@ -217,6 +217,7 @@ def build_script_and_scenes(
     video_mode: str = "motion_cards",
     mood: str = "cinematic_dark",
     brand_handle: str = "@AutoShortsAI",
+    design_preset: str = "",
 ) -> dict[str, Any]:
     stars_str = _fmt_stars(candidate["stars"]) if candidate["stars"] > 0 else "LIVE"
     lang_label = (
@@ -225,10 +226,18 @@ def build_script_and_scenes(
         else "punchy natural conversational English."
     )
     cinema_note = (
-        f"IMPORTANT: For EVERY scene also include a vivid English `visual_prompt` describing a vertical 9:16 photorealistic/cinematic frame for AI image/video generation matching mood '{mood}' (no text/letters in image)."
-        if video_mode in ("ai_story_cinema", "ai_video_api", "stock_broll")
+        f"IMPORTANT: For EVERY scene also include a vivid English `visual_prompt` describing a vertical 9:16 photorealistic/3D frame matching mood '{mood}' (no text/letters in image)."
+        if video_mode in ("ai_story_cinema", "ai_video_api", "stock_broll", "threejs_3d")
         else "If video_mode is chat_whatsapp or roblox_2d_story, write punchy conversational dialogue lines inside `headline` for each scene."
     )
+    style_hint = ""
+    if design_preset:
+        try:
+            from renderer import skills_bridge
+            style_hint = skills_bridge.get_style_guidance(design_preset)
+        except Exception:
+            style_hint = ""
+    style_block = f"\nSelected Style Preset ({design_preset}): {style_hint}\n" if (design_preset or style_hint) else ""
 
     prompt = f"""You are a viral YouTube Shorts / Reels scriptwriter and motion-graphics director.
 Write a crisp 30–42 second vertical Short about this topic/project:
@@ -241,7 +250,7 @@ URL: {candidate['url']}
 Target language: {lang_label}
 Visual theme: {theme}
 Video mode: {video_mode}
-Mood: {mood}
+Mood: {mood}{style_block}
 
 RULES:
 - Output STRICT JSON only.
@@ -280,6 +289,7 @@ def run(
     video_mode: str = "motion_cards",
     mood: str = "cinematic_dark",
     topic_override: str = "",
+    design_preset: str = "",
     brand_handle: str = "@AutoShortsAI",
     out_path: Path = DEFAULT_OUT,
     push_drive: bool = True,
@@ -292,7 +302,15 @@ def run(
         theme = "dark_neon" if idx % 2 == 0 else "light_blueprint"
 
     candidate = pick_candidate(history, topic_override=topic_override)
-    script_data = build_script_and_scenes(candidate, lang=lang, theme=theme, video_mode=video_mode, mood=mood, brand_handle=brand_handle or "@AutoShortsAI")
+    script_data = build_script_and_scenes(
+        candidate,
+        lang=lang,
+        theme=theme,
+        video_mode=video_mode,
+        mood=mood,
+        brand_handle=brand_handle or "@AutoShortsAI",
+        design_preset=design_preset,
+    )
 
     today = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d_%H%M%S")
     slug = re.sub(r"[^a-z0-9]+", "-", candidate["name"].lower()).strip("-")[:24] or "short"
@@ -305,6 +323,7 @@ def run(
         "theme": theme,
         "video_mode": video_mode,
         "mood": mood,
+        "design_preset": design_preset,
         "candidate": candidate,
         "title": script_data["title"],
         "description": script_data["description"],
@@ -341,6 +360,7 @@ def main() -> int:
     ap.add_argument("--video-mode", default="motion_cards")
     ap.add_argument("--mood", default="cinematic_dark")
     ap.add_argument("--topic", default="")
+    ap.add_argument("--design-preset", default="")
     ap.add_argument("--out", default=str(DEFAULT_OUT))
     ap.add_argument("--no-drive", action="store_true")
     args = ap.parse_args()
@@ -351,6 +371,7 @@ def main() -> int:
         video_mode=args.video_mode,
         mood=args.mood,
         topic_override=args.topic,
+        design_preset=args.design_preset,
         out_path=Path(args.out),
         push_drive=not args.no_drive,
     )

@@ -19,11 +19,11 @@ on:
         type: choice
         options: [auto, dark_neon, light_blueprint]
       video_mode:
-        description: "Any video style (cards, typography reel, AI cinema story, WhatsApp chat, stock, AI video API, claude skills)"
+        description: "Any video style (cards, 3D cinema, typography reel, AI cinema story, WhatsApp chat, stock, AI video API, claude skills)"
         required: false
         default: "motion_cards"
         type: choice
-        options: [motion_cards, kinetic_typo, roblox_2d_story, ai_story_cinema, chat_whatsapp, stock_broll, ai_video_api, claude_skills]
+        options: [motion_cards, threejs_3d, kinetic_typo, roblox_2d_story, ai_story_cinema, chat_whatsapp, stock_broll, ai_video_api, claude_skills]
       mood:
         description: "Mood / color grade for cinematic modes"
         required: false
@@ -47,7 +47,7 @@ on:
         default: ""
         type: string
       design_preset:
-        description: "Pre-built design preset slug from motion-graphics-skills or claude-animation-skills"
+        description: "Pre-built design preset slug across 8 integrated open-source video skill packs"
         required: false
         default: ""
         type: string
@@ -114,6 +114,12 @@ jobs:
       YOUTUBE_PRIVACY: ${{ github.event.inputs.privacy || 'public' }}
       CLAUDE_ANIM_SKILLS_DIR: ${{ github.workspace }}/vendor/claude-animation-skills
       MOTION_GFX_SKILLS_DIR: ${{ github.workspace }}/vendor/motion-graphics-skills
+      SHOTCRAFT_SKILLS_DIR: ${{ github.workspace }}/vendor/video-shotcraft
+      LEMO_OPUSCAR_DIR: ${{ github.workspace }}/vendor/lemo-opuscar
+      VIPRASOL_SKILLS_DIR: ${{ github.workspace }}/vendor/claude-video-editing-skills
+      ANIM_STYLES_DIR: ${{ github.workspace }}/vendor/animation-styles
+      SAFIULLAH_SKILLS_DIR: ${{ github.workspace }}/vendor/claude-video-skills
+      AWESOME_VIDEO_SKILLS_DIR: ${{ github.workspace }}/vendor/awesome-claude-video-skills
 
     steps:
       - name: Checkout repository
@@ -135,23 +141,37 @@ jobs:
           python -m pip install --upgrade pip -q
           pip install -r requirements.txt boto3 -q
 
-      - name: Optional skill packs cache (animation + promo motion graphics)
+      - name: Optional skill packs cache (all 8 MIT/Apache video repos)
         uses: actions/cache@v4
         with:
           path: |
             vendor/claude-animation-skills
             vendor/motion-graphics-skills
-          key: autoshorts-skill-packs-v2
+            vendor/video-shotcraft
+            vendor/lemo-opuscar
+            vendor/claude-video-editing-skills
+            vendor/animation-styles
+            vendor/claude-video-skills
+            vendor/awesome-claude-video-skills
+          key: autoshorts-skill-packs-v3
 
-      - name: Fetch MIT skill packs (claude-animation-skills + motion-graphics-skills)
+      - name: Fetch open-source video skill packs (8 repos)
         run: |
           mkdir -p vendor
-          if [ ! -d "vendor/claude-animation-skills/skills" ]; then
-            git clone --depth 1 https://github.com/artemnovitckii/claude-animation-skills.git vendor/claude-animation-skills || true
-          fi
-          if [ ! -d "vendor/motion-graphics-skills/skills" ]; then
-            git clone --depth 1 https://github.com/charlie947/motion-graphics-skills.git vendor/motion-graphics-skills || true
-          fi
+          clone_pack() {
+            local url="$1" dir="$2"
+            if [ ! -d "$dir" ]; then
+              git clone --filter=blob:none --depth 1 "$url" "$dir" || true
+            fi
+          }
+          clone_pack "https://github.com/artemnovitckii/claude-animation-skills.git" "vendor/claude-animation-skills"
+          clone_pack "https://github.com/charlie947/motion-graphics-skills.git" "vendor/motion-graphics-skills"
+          clone_pack "https://github.com/Vincentwei1021/video-shotcraft.git" "vendor/video-shotcraft"
+          clone_pack "https://github.com/lemomo-ai/lemo-opuscar.git" "vendor/lemo-opuscar"
+          clone_pack "https://github.com/Viprasol-Tech/claude-video-editing-skills.git" "vendor/claude-video-editing-skills"
+          clone_pack "https://github.com/deenukhan/animation-styles.git" "vendor/animation-styles"
+          clone_pack "https://github.com/Safiullah-Rahu/claude-video-skills.git" "vendor/claude-video-skills"
+          clone_pack "https://github.com/zhuyansen/awesome-claude-video-skills.git" "vendor/awesome-claude-video-skills"
 
       - name: Run Unified 4-Agent Cloud Worker
         run: |

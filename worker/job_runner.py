@@ -46,6 +46,7 @@ def main() -> int:
         mood=args.mood,
         topic_override=args.topic,
         brand_handle=args.brand_handle,
+        design_preset=args.design_preset,
         out_path=out_job,
         push_drive=not args.no_drive,
     )

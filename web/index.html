@@ -247,6 +247,7 @@
                 </select>
                 <select id="chatVideoMode" aria-label="Video style">
                   <option value="motion_cards">Motion Cards</option>
+                  <option value="threejs_3d">3D Cinema / Three.js</option>
                   <option value="kinetic_typo">Typography Reel</option>
                   <option value="roblox_2d_story">Roblox 2D Story</option>
                   <option value="ai_story_cinema">AI Story / Kahani</option>
@@ -292,23 +293,38 @@
       <section id="pane-designs" class="pane page-pane">
         <div class="page-inner">
           <div class="page-head">
-            <h2>Pre-Built Video Designs (30+ Ready Styles)</h2>
-            <p>Kisi bhi promo, animation ya story design par <strong>Use Design</strong> dabao — automatic style, mood &amp; music Chat Studio mein lock ho jayega.</p>
+            <h2>Pre-Built Video Designs (80 Ready Styles &amp; 3D Scenes)</h2>
+            <p>Kisi bhi 3D, promo, animation ya story design par <strong>Use Design</strong> dabao — automatic style, mood &amp; music Chat Studio mein lock ho jayega.</p>
           </div>
           <div class="filter-row" id="designFilterRow">
             <button type="button" class="filter-pill active" data-cat="all">All</button>
+            <button type="button" class="filter-pill" data-cat="3d">3D Cinema</button>
             <button type="button" class="filter-pill" data-cat="promo">Promo / Launch (10)</button>
             <button type="button" class="filter-pill" data-cat="animation">Animation (15)</button>
-            <button type="button" class="filter-pill" data-cat="native">Native Core (5)</button>
+            <button type="button" class="filter-pill" data-cat="native">Native Core (6)</button>
+            <button type="button" class="filter-pill" data-cat="shotcraft">ShotCraft (124)</button>
+            <button type="button" class="filter-pill" data-cat="opuscar">Opuscar (99)</button>
+            <button type="button" class="filter-pill" data-cat="safiullah">Explainers (61)</button>
+            <button type="button" class="filter-pill" data-cat="deenukhan">2D/3D Styles (39)</button>
+            <button type="button" class="filter-pill" data-cat="viprasol">Hindi / Viprasol (95)</button>
           </div>
           <div id="designsGrid" class="designs-grid"></div>
           <div class="surface-card" style="margin-top:22px">
             <div class="row-between">
               <div>
-                <h3 style="margin:0 0 4px">809+ Open-Source Video Skills Directory</h3>
-                <p class="item-desc">Aur naye promo / Remotion / HyperFrames templates browse karne ke liye security-graded catalog kholo.</p>
+                <h3 style="margin:0 0 4px">809+ Open-Source Video Skills Directory (8 Integrated Repos)</h3>
+                <p class="item-desc">Sabhi verified video skill packs, 3D templates aur Hindi/Devanagari styles yahan aur GitHub Actions cloud pipeline mein linked hain:</p>
               </div>
               <a class="btn-tonal" href="https://github.com/zhuyansen/awesome-claude-video-skills" target="_blank" rel="noopener">Open Awesome Catalog ↗</a>
+            </div>
+            <div class="filter-row" style="margin:12px 0 0">
+              <a class="btn-outline" href="https://github.com/Vincentwei1021/video-shotcraft" target="_blank" rel="noopener">ShotCraft (124) ↗</a>
+              <a class="btn-outline" href="https://github.com/lemomo-ai/lemo-opuscar" target="_blank" rel="noopener">Lemo Opuscar (99) ↗</a>
+              <a class="btn-outline" href="https://github.com/Viprasol-Tech/claude-video-editing-skills" target="_blank" rel="noopener">Viprasol Hindi (95) ↗</a>
+              <a class="btn-outline" href="https://github.com/Safiullah-Rahu/claude-video-skills" target="_blank" rel="noopener">Safiullah Explainers (61) ↗</a>
+              <a class="btn-outline" href="https://github.com/deenukhan/animation-styles" target="_blank" rel="noopener">Deenukhan Styles (39) ↗</a>
+              <a class="btn-outline" href="https://github.com/artemnovitckii/claude-animation-skills" target="_blank" rel="noopener">Animation Skills (16) ↗</a>
+              <a class="btn-outline" href="https://github.com/charlie947/motion-graphics-skills" target="_blank" rel="noopener">Motion Graphics (10) ↗</a>
             </div>
           </div>
         </div>
@@ -508,6 +524,7 @@
                 <label for="crMode">Video Style</label>
                 <select id="crMode">
                   <option value="motion_cards">Motion Cards (Preview style)</option>
+                  <option value="threejs_3d">3D Cinema / Three.js</option>
                   <option value="kinetic_typo">Typography Reel</option>
                   <option value="roblox_2d_story">Roblox 2D Story (Animated)</option>
                   <option value="ai_story_cinema">AI Story / Kahani</option>

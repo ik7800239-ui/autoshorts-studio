@@ -12,12 +12,12 @@ const TOOL_DECLARATIONS = [
         type: "object",
         properties: {
           topic: { type: "string", description: "Story topic, idea, or GitHub repo URL" },
-          video_mode: { type: "string", enum: ["motion_cards", "kinetic_typo", "roblox_2d_story", "ai_story_cinema", "chat_whatsapp", "stock_broll", "ai_video_api", "claude_skills"] },
+          video_mode: { type: "string", enum: ["motion_cards", "threejs_3d", "kinetic_typo", "roblox_2d_story", "ai_story_cinema", "chat_whatsapp", "stock_broll", "ai_video_api", "claude_skills"] },
           mood: { type: "string", enum: ["cinematic_dark", "horror_dark", "cinematic_gold", "neon_cyber", "warm_story"] },
           music_style: { type: "string", enum: ["lofi_pulse", "cinematic_epic", "horror_drone", "warm_piano", "upbeat_synth", "none"] },
           music_url: { type: "string", description: "Optional copyright-free direct https:// MP3/WAV URL" },
           voice_name: { type: "string", enum: ["", "Puck", "Charon", "Kore", "Fenrir", "Aoede"] },
-          design_preset: { type: "string", description: "Optional pre-built design slug (e.g., apple-launch-film, launch-video, vox-explainer, kurzgesagt, dan-koe, ps2, minecraft, roblox, sims, title-sequence-3d)" },
+          design_preset: { type: "string", description: "Optional pre-built design slug (e.g., lowpoly-island, glass-product, hologram-hud, explainer-3d-diorama, explainer-rules-horror-3d, apple-launch-film, launch-video, vox-explainer, kurzgesagt, dan-koe, ps2, minecraft, roblox, sims, title-sequence-3d, sc-space-camera-moves, vip-retention-reel)" },
           lang: { type: "string", enum: ["auto", "hi", "en"] },
           theme: { type: "string", enum: ["auto", "dark_neon", "light_blueprint"] },
           platforms: { type: "array", items: { type: "string", enum: ["youtube", "instagram", "facebook", "tiktok"] } },
@@ -55,11 +55,11 @@ const TOOL_DECLARATIONS = [
         properties: {
           platform: { type: "string", enum: ["youtube", "instagram", "facebook", "tiktok"] },
           topic_niche: { type: "string", description: "Permanent content topic/niche for this platform" },
-          video_mode: { type: "string", enum: ["motion_cards", "kinetic_typo", "roblox_2d_story", "ai_story_cinema", "chat_whatsapp", "stock_broll", "ai_video_api", "claude_skills"] },
+          video_mode: { type: "string", enum: ["motion_cards", "threejs_3d", "kinetic_typo", "roblox_2d_story", "ai_story_cinema", "chat_whatsapp", "stock_broll", "ai_video_api", "claude_skills"] },
           mood: { type: "string", enum: ["cinematic_dark", "horror_dark", "cinematic_gold", "neon_cyber", "warm_story"] },
           music_style: { type: "string", enum: ["lofi_pulse", "cinematic_epic", "horror_drone", "warm_piano", "upbeat_synth", "none"] },
           voice_name: { type: "string", enum: ["", "Puck", "Charon", "Kore", "Fenrir", "Aoede"] },
-          design_preset: { type: "string", description: "Optional pre-built design slug (e.g., apple-launch-film, launch-video, vox-explainer, kurzgesagt, dan-koe, ps2, minecraft, roblox, sims, title-sequence-3d)" },
+          design_preset: { type: "string", description: "Optional pre-built design slug across 8 integrated skill repos" },
           lang: { type: "string", enum: ["auto", "hi", "en"] },
           time_ist: { type: "string", description: "HH:MM in 24h IST" },
           upload_mode: { type: "string", enum: ["preview_approve", "auto_upload", "scheduled_auto"] },
@@ -108,7 +108,7 @@ const TOOL_DECLARATIONS = [
         properties: {
           reference_url: { type: "string", description: "Public YouTube/video URL or reference title" },
           new_topic: { type: "string", description: "The new topic to create the remixed Short about" },
-          video_mode: { type: "string", enum: ["motion_cards", "kinetic_typo", "roblox_2d_story", "ai_story_cinema", "chat_whatsapp", "stock_broll", "ai_video_api", "claude_skills"] },
+          video_mode: { type: "string", enum: ["motion_cards", "threejs_3d", "kinetic_typo", "roblox_2d_story", "ai_story_cinema", "chat_whatsapp", "stock_broll", "ai_video_api", "claude_skills"] },
           mood: { type: "string", enum: ["cinematic_dark", "horror_dark", "cinematic_gold", "neon_cyber", "warm_story"] },
           music_style: { type: "string", enum: ["lofi_pulse", "cinematic_epic", "horror_drone", "warm_piano", "upbeat_synth", "none"] },
           voice_name: { type: "string", enum: ["", "Puck", "Charon", "Kore", "Fenrir", "Aoede"] },
@@ -128,16 +128,60 @@ const TOOL_DECLARATIONS = [
   },
 ];
 
-async function callUpstreamChat(endpoint, apiKey, payload) {
-  return fetch(endpoint, {
+async function callUpstreamChat(endpoint, apiKey, payload, isAnthropic = false) {
+  if (!isAnthropic) {
+    return fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(25000),
+    });
+  }
+  const sysMsg = (payload.messages || []).find((m) => m.role === "system")?.content || "";
+  const msgs = (payload.messages || [])
+    .filter((m) => m.role !== "system")
+    .map((m) => ({ role: m.role, content: String(m.content || "") }));
+  const anthropicBody = {
+    model: payload.model,
+    max_tokens: 1500,
+    ...(sysMsg ? { system: sysMsg } : {}),
+    messages: msgs,
+  };
+  if (Array.isArray(payload.tools) && payload.tools.length) {
+    anthropicBody.tools = payload.tools.map((t) => ({
+      name: t.function.name,
+      description: t.function.description,
+      input_schema: t.function.parameters,
+    }));
+  }
+  const r = await fetch(endpoint, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
+      "x-api-key": apiKey,
+      "anthropic-version": "2023-06-01",
     },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(anthropicBody),
     signal: AbortSignal.timeout(25000),
   });
+  if (!r.ok) return r;
+  const aj = await r.json();
+  const blocks = Array.isArray(aj?.content) ? aj.content : [];
+  const textOut = blocks.filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
+  const toolCalls = blocks
+    .filter((b) => b.type === "tool_use")
+    .map((b) => ({
+      id: b.id,
+      type: "function",
+      function: { name: b.name, arguments: JSON.stringify(b.input || {}) },
+    }));
+  const normalized = {
+    choices: [{ message: { role: "assistant", content: textOut, tool_calls: toolCalls } }],
+  };
+  return new Response(JSON.stringify(normalized), { status: 200, headers: { "Content-Type": "application/json" } });
 }
 
 export default async function handler(req, res) {
@@ -178,7 +222,10 @@ export default async function handler(req, res) {
       });
     }
 
-    const endpoint = baseUrl.endsWith("/chat/completions") ? baseUrl : `${baseUrl}/chat/completions`;
+    const isAnthropic = baseUrl.includes("api.anthropic.com");
+    const endpoint = isAnthropic
+      ? (baseUrl.endsWith("/messages") ? baseUrl : `${baseUrl}/messages`)
+      : (baseUrl.endsWith("/chat/completions") ? baseUrl : `${baseUrl}/chat/completions`);
     const hist = Array.isArray(body.history)
       ? body.history
           .slice(-8)
@@ -208,7 +255,7 @@ export default async function handler(req, res) {
       `Active uploaded user skills: ${skillsText}.`,
       `Active plugins: ${pluginsText}. Connected Remote MCP servers: ${mcpText}.`,
       "Use set_channel_rule whenever the user tells you what topic/style/music/time to use permanently for YouTube, Instagram, Facebook, or TikTok (even different topics per platform!).",
-      "Use create_video_job whenever the user wants to render/generate a video (supports motion_cards, kinetic_typo typography reels, roblox_2d_story animated blocky 2D stories, ai_story_cinema kahani/stories, chat_whatsapp comedy chats, etc., plus background music_style and emotional human voices).",
+      "Use create_video_job whenever the user wants to render/generate a video (supports motion_cards, threejs_3d real 3D camera dioramas/HUD/voxel/LIDAR scenes, kinetic_typo typography reels, roblox_2d_story animated blocky 2D stories, ai_story_cinema kahani/stories, chat_whatsapp comedy chats, etc., plus background music_style, design_preset across 8 open-source video repos, and emotional human voices).",
       "Never pretend a cloud video finished rendering immediately — report truthfully whether dispatch succeeded or needs manual GitHub Actions trigger.",
       body.state_summary ? `Workspace summary: ${String(body.state_summary).slice(0, 500)}` : "",
     ].filter(Boolean).join(" ");
@@ -226,13 +273,13 @@ export default async function handler(req, res) {
       ...basePayload,
       tools: TOOL_DECLARATIONS,
       tool_choice: "auto",
-    });
+    }, isAnthropic);
 
     // Some OpenAI-compatible models/providers reject `tools` — retry cleanly without tools
     if (!upstream.ok && upstream.status === 400) {
       const errPeek = await upstream.text();
       if (/tool|function/i.test(errPeek)) {
-        upstream = await callUpstreamChat(endpoint, apiKey, basePayload);
+        upstream = await callUpstreamChat(endpoint, apiKey, basePayload, isAnthropic);
       } else {
         return json(res, 502, {
           ok: false,

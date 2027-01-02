@@ -19,7 +19,10 @@ export default async function handler(req, res) {
         return json(res, 400, { ok: false, error: "Valid public https:// base_url required." });
       }
       const modelsUrl = baseUrl.endsWith("/models") ? baseUrl : `${baseUrl}/models`;
-      const headers = apiKey ? { Authorization: `Bearer ${apiKey}` } : {};
+      const isAnthropic = baseUrl.includes("api.anthropic.com");
+      const headers = apiKey
+        ? (isAnthropic ? { "x-api-key": apiKey, "anthropic-version": "2023-06-01" } : { Authorization: `Bearer ${apiKey}` })
+        : {};
       const r = await fetch(modelsUrl, { headers, signal: AbortSignal.timeout(10000) });
       const text = await r.text();
       return json(res, 200, {

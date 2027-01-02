@@ -65,6 +65,7 @@ def build(
         job, voice_wav, timed_words, duration, out_mp4, poster_jpg, sheet_jpg, work_dir
     )
     render_meta["claude_skills_detected"] = bool(skills_dir)
+    render_meta["skills_repos_detected"] = skills_bridge.detected_skill_packs()
 
     job["voice"] = voice_meta
     job["render"] = render_meta

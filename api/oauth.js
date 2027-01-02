@@ -55,6 +55,66 @@ export default async function handler(req, res) {
     return json(res, 200, { ok: true, platforms });
   }
 
+  const cbPlatform = String(url.searchParams.get("callback") || "").toLowerCase();
+  if (req.method === "GET" && cbPlatform) {
+    const code = url.searchParams.get("code") || "";
+    const state = url.searchParams.get("state") || "";
+    let tokenErr = url.searchParams.get("error_description") || url.searchParams.get("error") || "";
+    let accessToken = "";
+    if (code && !tokenErr) {
+      try {
+        const appBase = (process.env.PUBLIC_APP_URL || `https://${req.headers.host}`).replace(/\/$/, "");
+        const redirectUri = `${appBase}/api/oauth?callback=${cbPlatform}`;
+        if ((cbPlatform === "instagram" || cbPlatform === "facebook") && process.env.META_APP_ID && process.env.META_APP_SECRET) {
+          const tr = await fetch(
+            `https://graph.facebook.com/v20.0/oauth/access_token?client_id=${encodeURIComponent(process.env.META_APP_ID)}&redirect_uri=${encodeURIComponent(redirectUri)}&client_secret=${encodeURIComponent(process.env.META_APP_SECRET)}&code=${encodeURIComponent(code)}`,
+            { signal: AbortSignal.timeout(8000) }
+          );
+          const tj = await tr.json();
+          if (tj?.access_token) accessToken = tj.access_token;
+          else if (tj?.error?.message) tokenErr = tj.error.message;
+        } else if (cbPlatform === "tiktok" && process.env.TIKTOK_CLIENT_KEY && process.env.TIKTOK_CLIENT_SECRET) {
+          const tr = await fetch("https://open.tiktokapis.com/v2/oauth/token/", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams({
+              client_key: process.env.TIKTOK_CLIENT_KEY,
+              client_secret: process.env.TIKTOK_CLIENT_SECRET,
+              code,
+              grant_type: "authorization_code",
+              redirect_uri: redirectUri,
+            }),
+            signal: AbortSignal.timeout(8000),
+          });
+          const tj = await tr.json();
+          if (tj?.access_token) accessToken = tj.access_token;
+          else if (tj?.error_description || tj?.message) tokenErr = tj.error_description || tj.message;
+        }
+      } catch (e) {
+        tokenErr = String(e.message || e);
+      }
+    }
+    const payload = JSON.stringify({
+      type: "autoshorts_oauth",
+      platform: cbPlatform,
+      ok: Boolean((code || accessToken) && !tokenErr),
+      code_received: Boolean(code),
+      access_token: accessToken,
+      state,
+      error: tokenErr,
+    }).replace(/</g, "\\u003c");
+    cors(res);
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    return res.end(
+      `<!doctype html><html><body style="font-family:system-ui;padding:28px;text-align:center">` +
+      `<h3>${tokenErr ? "OAuth Error" : `Connected ${cbPlatform.replace(/[^a-z]/g, "")}`}</h3>` +
+      `<p>${tokenErr ? String(tokenErr).replace(/</g, "&lt;") : "Returning to AutoShorts Studio…"}</p>` +
+      `<script>if(window.opener){window.opener.postMessage(${payload},"*");setTimeout(()=>window.close(),900);}</script>` +
+      `</body></html>`
+    );
+  }
+
   const user = await requireUser(req);
   if (!user) return json(res, 401, { ok: false, error: "Supabase login required." });
 

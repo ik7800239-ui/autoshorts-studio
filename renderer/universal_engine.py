@@ -8,7 +8,8 @@ Supports ANY style of vertical Short/Reel:
   - chat_whatsapp:   Animated WhatsApp/chat story conversation bubbles synced to narration
   - stock_broll:     Pexels/Pixabay portrait HD clips (auto-fallback to ai_story_cinema)
   - ai_video_api:    Fal.ai motion video clips (auto-fallback to ai_story_cinema)
-  - claude_skills:   artemnovitckii/claude-animation-skills MIT clips when installed
+  - threejs_3d:      True 3D perspective/lit polygon & point-cloud engine (engine_3d.py)
+  - claude_skills:   Multi-repo video skill packs (8 repos via skills_bridge) when installed
 """
 from __future__ import annotations
 
@@ -20,7 +21,7 @@ from typing import Any
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 from agents import image_video_gen
-from renderer import render_short, skills_bridge
+from renderer import engine_3d, render_short, skills_bridge
 
 W, H, FPS = 1080, 1920, 30
 SAFE_SIDE = 96
@@ -780,20 +781,20 @@ DESIGN_PRESETS: dict[str, dict[str, str]] = {
     "vox-explainer": {"mode": "motion_cards", "mood": "cinematic_gold", "music": "lofi_pulse", "theme": "light_blueprint"},
     "animated-chart": {"mode": "motion_cards", "mood": "neon_cyber", "music": "lofi_pulse", "theme": "dark_neon"},
     "milestone-reveal": {"mode": "kinetic_typo", "mood": "cinematic_gold", "music": "cinematic_epic", "theme": "dark_neon"},
-    "title-sequence-3d": {"mode": "ai_story_cinema", "mood": "cinematic_dark", "music": "cinematic_epic", "theme": "dark_neon"},
+    "title-sequence-3d": {"mode": "threejs_3d", "mood": "cinematic_dark", "music": "cinematic_epic", "theme": "dark_neon"},
     "model-showdown": {"mode": "motion_cards", "mood": "neon_cyber", "music": "upbeat_synth", "theme": "dark_neon"},
     "newsletter-promo": {"mode": "kinetic_typo", "mood": "warm_story", "music": "warm_piano", "theme": "light_blueprint"},
     "loop-cover": {"mode": "kinetic_typo", "mood": "neon_cyber", "music": "upbeat_synth", "theme": "dark_neon"},
     "motion-effects": {"mode": "motion_cards", "mood": "cinematic_dark", "music": "upbeat_synth", "theme": "dark_neon"},
     # artemnovitckii/claude-animation-skills (Animation)
-    "ps2": {"mode": "roblox_2d_story", "mood": "neon_cyber", "music": "upbeat_synth", "theme": "dark_neon"},
+    "ps2": {"mode": "threejs_3d", "mood": "neon_cyber", "music": "upbeat_synth", "theme": "dark_neon"},
     "sims": {"mode": "roblox_2d_story", "mood": "warm_story", "music": "warm_piano", "theme": "light_blueprint"},
     "roblox": {"mode": "roblox_2d_story", "mood": "neon_cyber", "music": "upbeat_synth", "theme": "dark_neon"},
     "anthropic": {"mode": "kinetic_typo", "mood": "warm_story", "music": "warm_piano", "theme": "light_blueprint"},
     "vox": {"mode": "motion_cards", "mood": "cinematic_gold", "music": "lofi_pulse", "theme": "light_blueprint"},
-    "low-poly": {"mode": "roblox_2d_story", "mood": "cinematic_dark", "music": "lofi_pulse", "theme": "dark_neon"},
+    "low-poly": {"mode": "threejs_3d", "mood": "cinematic_dark", "music": "lofi_pulse", "theme": "dark_neon"},
     "minecraft": {"mode": "roblox_2d_story", "mood": "warm_story", "music": "upbeat_synth", "theme": "dark_neon"},
-    "zach-3d-films": {"mode": "ai_story_cinema", "mood": "cinematic_gold", "music": "cinematic_epic", "theme": "dark_neon"},
+    "zach-3d-films": {"mode": "threejs_3d", "mood": "cinematic_gold", "music": "cinematic_epic", "theme": "dark_neon"},
     "kurzgesagt": {"mode": "ai_story_cinema", "mood": "neon_cyber", "music": "upbeat_synth", "theme": "dark_neon"},
     "dan-koe": {"mode": "kinetic_typo", "mood": "cinematic_dark", "music": "warm_piano", "theme": "dark_neon"},
     "stick-figure": {"mode": "motion_cards", "mood": "warm_story", "music": "lofi_pulse", "theme": "light_blueprint"},
@@ -801,6 +802,75 @@ DESIGN_PRESETS: dict[str, dict[str, str]] = {
     "breakdown": {"mode": "motion_cards", "mood": "cinematic_dark", "music": "lofi_pulse", "theme": "dark_neon"},
     "graph": {"mode": "motion_cards", "mood": "neon_cyber", "music": "lofi_pulse", "theme": "light_blueprint"},
     "minimalistic-graphics": {"mode": "kinetic_typo", "mood": "cinematic_dark", "music": "lofi_pulse", "theme": "dark_neon"},
+    # lemomo-ai/lemo-opuscar (99 film & 3D miniature styles)
+    "lowpoly-island": {"mode": "threejs_3d", "mood": "cinematic_dark", "music": "lofi_pulse", "theme": "dark_neon"},
+    "glass-product": {"mode": "threejs_3d", "mood": "neon_cyber", "music": "cinematic_epic", "theme": "dark_neon"},
+    "memphis-diorama": {"mode": "threejs_3d", "mood": "warm_story", "music": "upbeat_synth", "theme": "dark_neon"},
+    "brick-toy": {"mode": "threejs_3d", "mood": "warm_story", "music": "upbeat_synth", "theme": "dark_neon"},
+    "isometric-picture-book": {"mode": "threejs_3d", "mood": "warm_story", "music": "warm_piano", "theme": "dark_neon"},
+    "hologram-hud": {"mode": "threejs_3d", "mood": "neon_cyber", "music": "upbeat_synth", "theme": "dark_neon"},
+    "lidar-survey": {"mode": "threejs_3d", "mood": "cinematic_dark", "music": "lofi_pulse", "theme": "dark_neon"},
+    "map-explainer": {"mode": "threejs_3d", "mood": "cinematic_gold", "music": "cinematic_epic", "theme": "dark_neon"},
+    "white-model": {"mode": "threejs_3d", "mood": "cinematic_dark", "music": "warm_piano", "theme": "light_blueprint"},
+    "backrooms": {"mode": "threejs_3d", "mood": "horror_dark", "music": "horror_drone", "theme": "dark_neon"},
+    "desktop-flythrough": {"mode": "threejs_3d", "mood": "neon_cyber", "music": "lofi_pulse", "theme": "dark_neon"},
+    "dark-keynote": {"mode": "kinetic_typo", "mood": "cinematic_dark", "music": "cinematic_epic", "theme": "dark_neon"},
+    "dataviz": {"mode": "motion_cards", "mood": "neon_cyber", "music": "lofi_pulse", "theme": "dark_neon"},
+    "circuit-board": {"mode": "motion_cards", "mood": "neon_cyber", "music": "upbeat_synth", "theme": "dark_neon"},
+    "city-symphony": {"mode": "ai_story_cinema", "mood": "cinematic_gold", "music": "cinematic_epic", "theme": "dark_neon"},
+    "paper-popup": {"mode": "motion_cards", "mood": "warm_story", "music": "warm_piano", "theme": "light_blueprint"},
+    "ukiyoe": {"mode": "ai_story_cinema", "mood": "warm_story", "music": "warm_piano", "theme": "dark_neon"},
+    "stained-glass": {"mode": "ai_story_cinema", "mood": "cinematic_gold", "music": "cinematic_epic", "theme": "dark_neon"},
+    "pixel-rpg": {"mode": "roblox_2d_story", "mood": "neon_cyber", "music": "upbeat_synth", "theme": "dark_neon"},
+    # Safiullah-Rahu/claude-video-skills (Explainers & Three.js 3D)
+    "explainer-3d-diorama": {"mode": "threejs_3d", "mood": "cinematic_dark", "music": "lofi_pulse", "theme": "dark_neon"},
+    "explainer-rules-horror-3d": {"mode": "threejs_3d", "mood": "horror_dark", "music": "horror_drone", "theme": "dark_neon"},
+    "explainer-money-news-3d": {"mode": "threejs_3d", "mood": "cinematic_gold", "music": "cinematic_epic", "theme": "dark_neon"},
+    "explainer-gold-studio": {"mode": "threejs_3d", "mood": "cinematic_gold", "music": "cinematic_epic", "theme": "dark_neon"},
+    "explainer-ps1-whatif": {"mode": "threejs_3d", "mood": "horror_dark", "music": "horror_drone", "theme": "dark_neon"},
+    "explainer-phone-chat-3d": {"mode": "threejs_3d", "mood": "neon_cyber", "music": "upbeat_synth", "theme": "dark_neon"},
+    "explainer-satire-globe": {"mode": "threejs_3d", "mood": "cinematic_dark", "music": "lofi_pulse", "theme": "dark_neon"},
+    "explainer-survival-scenario": {"mode": "threejs_3d", "mood": "warm_story", "music": "cinematic_epic", "theme": "dark_neon"},
+    "explainer-engineering-hud": {"mode": "threejs_3d", "mood": "neon_cyber", "music": "lofi_pulse", "theme": "dark_neon"},
+    "explainer-kurzgesagt-style": {"mode": "ai_story_cinema", "mood": "neon_cyber", "music": "upbeat_synth", "theme": "dark_neon"},
+    "explainer-saas-ui": {"mode": "motion_cards", "mood": "neon_cyber", "music": "lofi_pulse", "theme": "dark_neon"},
+    "explainer-ted-ed": {"mode": "ai_story_cinema", "mood": "warm_story", "music": "warm_piano", "theme": "light_blueprint"},
+    "explainer-psa-reel": {"mode": "kinetic_typo", "mood": "horror_dark", "music": "horror_drone", "theme": "dark_neon"},
+    "explainer-kinetic-word-edit": {"mode": "kinetic_typo", "mood": "cinematic_dark", "music": "upbeat_synth", "theme": "dark_neon"},
+    "explainer-scifi-whatif": {"mode": "ai_story_cinema", "mood": "neon_cyber", "music": "cinematic_epic", "theme": "dark_neon"},
+    "world-briefing-music-video": {"mode": "threejs_3d", "mood": "cinematic_dark", "music": "cinematic_epic", "theme": "dark_neon"},
+    # Vincentwei1021/video-shotcraft (124 shot recipe cards)
+    "basic-3d-scene": {"mode": "threejs_3d", "mood": "cinematic_dark", "music": "cinematic_epic", "theme": "dark_neon"},
+    "carousel-3d": {"mode": "threejs_3d", "mood": "neon_cyber", "music": "upbeat_synth", "theme": "dark_neon"},
+    "terminal-3d": {"mode": "threejs_3d", "mood": "neon_cyber", "music": "lofi_pulse", "theme": "dark_neon"},
+    "cursor-flyover": {"mode": "threejs_3d", "mood": "cinematic_dark", "music": "lofi_pulse", "theme": "dark_neon"},
+    "space-camera-moves": {"mode": "threejs_3d", "mood": "cinematic_dark", "music": "cinematic_epic", "theme": "dark_neon"},
+    "flying-words": {"mode": "kinetic_typo", "mood": "cinematic_dark", "music": "upbeat_synth", "theme": "dark_neon"},
+    "countdown-arc-scatter": {"mode": "kinetic_typo", "mood": "neon_cyber", "music": "upbeat_synth", "theme": "dark_neon"},
+    "quad-split-parallel-scenes": {"mode": "motion_cards", "mood": "neon_cyber", "music": "lofi_pulse", "theme": "dark_neon"},
+    "product-card-progressive-assemble": {"mode": "motion_cards", "mood": "cinematic_gold", "music": "lofi_pulse", "theme": "dark_neon"},
+    "comic-panel-split": {"mode": "motion_cards", "mood": "warm_story", "music": "upbeat_synth", "theme": "dark_neon"},
+    "glitch-cycle": {"mode": "kinetic_typo", "mood": "horror_dark", "music": "upbeat_synth", "theme": "dark_neon"},
+    # Viprasol-Tech/claude-video-editing-skills (95 Hindi/Devanagari + genre skins)
+    "vip-retention-reel": {"mode": "kinetic_typo", "mood": "cinematic_dark", "music": "upbeat_synth", "theme": "dark_neon"},
+    "vip-poetry-reel": {"mode": "ai_story_cinema", "mood": "warm_story", "music": "warm_piano", "theme": "dark_neon"},
+    "vip-glass-ribbon": {"mode": "motion_cards", "mood": "neon_cyber", "music": "lofi_pulse", "theme": "dark_neon"},
+    "vip-glow-cutout": {"mode": "motion_cards", "mood": "cinematic_gold", "music": "cinematic_epic", "theme": "dark_neon"},
+    "vip-hinglish-explainer": {"mode": "kinetic_typo", "mood": "cinematic_dark", "music": "lofi_pulse", "theme": "dark_neon"},
+    # deenukhan/animation-styles (39 code-drawn styles)
+    "57-low-poly-island": {"mode": "threejs_3d", "mood": "cinematic_dark", "music": "lofi_pulse", "theme": "dark_neon"},
+    "58-brick-toy": {"mode": "threejs_3d", "mood": "warm_story", "music": "upbeat_synth", "theme": "dark_neon"},
+    "59-glass-product": {"mode": "threejs_3d", "mood": "neon_cyber", "music": "cinematic_epic", "theme": "dark_neon"},
+    "80-lidar-survey": {"mode": "threejs_3d", "mood": "cinematic_dark", "music": "lofi_pulse", "theme": "dark_neon"},
+    "84-hologram-hud": {"mode": "threejs_3d", "mood": "neon_cyber", "music": "upbeat_synth", "theme": "dark_neon"},
+    "01-whiteboard": {"mode": "motion_cards", "mood": "warm_story", "music": "lofi_pulse", "theme": "light_blueprint"},
+    "02-chalkboard": {"mode": "motion_cards", "mood": "cinematic_dark", "music": "warm_piano", "theme": "dark_neon"},
+    "21-cel-anime-80s": {"mode": "ai_story_cinema", "mood": "warm_story", "music": "upbeat_synth", "theme": "dark_neon"},
+    "33-ukiyo-e": {"mode": "ai_story_cinema", "mood": "warm_story", "music": "warm_piano", "theme": "dark_neon"},
+    "35-stained-glass": {"mode": "ai_story_cinema", "mood": "cinematic_gold", "music": "cinematic_epic", "theme": "dark_neon"},
+    "64-pixel-art-rpg": {"mode": "roblox_2d_story", "mood": "neon_cyber", "music": "upbeat_synth", "theme": "dark_neon"},
+    "85-circuit-board": {"mode": "motion_cards", "mood": "neon_cyber", "music": "upbeat_synth", "theme": "dark_neon"},
+    "87-liquid-motion": {"mode": "kinetic_typo", "mood": "neon_cyber", "music": "lofi_pulse", "theme": "dark_neon"},
 }
 
 
@@ -826,7 +896,14 @@ def render_universal(
         }
         if str(job.get("video_mode") or "") in ("", "claude_skills"):
             job["video_mode"] = p["mode"]
+        if preset_slug in engine_3d.SCENE_3D_PRESETS and str(job.get("video_mode") or "") in ("", "claude_skills", "threejs_3d"):
+            job["video_mode"] = "threejs_3d"
     mode = str(job.get("video_mode") or "motion_cards").lower()
+    if mode == "threejs_3d" or (mode in ("", "claude_skills") and preset_slug in engine_3d.SCENE_3D_PRESETS):
+        meta = engine_3d.render_3d_video(job, voice_wav, timed_words, duration, out_mp4, poster_jpg, sheet_jpg)
+        if preset_slug:
+            meta["design_preset"] = preset_slug
+        return meta
     if mode == "roblox_2d_story":
         meta = _render_roblox_2d_story(job, voice_wav, timed_words, duration, out_mp4, poster_jpg, sheet_jpg)
         if preset_slug:

@@ -147,20 +147,20 @@
     { slug: "vox-explainer", name: "Vox Explainer", cat: "promo", src: "MIT · motion-graphics", desc: "Documentary explainer with punchy cards.", mode: "motion_cards", mood: "cinematic_gold", music: "lofi_pulse", grad: "linear-gradient(135deg,#1f2937,#b45309)" },
     { slug: "animated-chart", name: "Animated Chart", cat: "promo", src: "MIT · motion-graphics", desc: "Data & stats reel with kinetic highlights.", mode: "motion_cards", mood: "neon_cyber", music: "lofi_pulse", grad: "linear-gradient(135deg,#083344,#0891b2)" },
     { slug: "milestone-reveal", name: "Milestone Reveal", cat: "promo", src: "MIT · motion-graphics", desc: "Follower / revenue milestone dramatic reveal.", mode: "kinetic_typo", mood: "cinematic_gold", music: "cinematic_epic", grad: "linear-gradient(135deg,#1e1b4b,#d97706)" },
-    { slug: "title-sequence-3d", name: "3D Title Opener", cat: "promo", src: "MIT · motion-graphics", desc: "Scroll-stopping cinematic intro sequence.", mode: "ai_story_cinema", mood: "cinematic_dark", music: "cinematic_epic", grad: "linear-gradient(135deg,#09090b,#7c3aed)" },
+    { slug: "title-sequence-3d", name: "3D Title Opener", cat: "promo", src: "MIT · motion-graphics", desc: "True 3D camera & kinetic intro sequence.", mode: "threejs_3d", mood: "cinematic_dark", music: "cinematic_epic", grad: "linear-gradient(135deg,#09090b,#7c3aed)", previewUrl: "https://github.com/charlie947/motion-graphics-skills" },
     { slug: "model-showdown", name: "Model Showdown", cat: "promo", src: "MIT · motion-graphics", desc: "Side-by-side AI tools / tech comparison.", mode: "motion_cards", mood: "neon_cyber", music: "upbeat_synth", grad: "linear-gradient(135deg,#0f172a,#0284c7)" },
     { slug: "newsletter-promo", name: "Newsletter Promo", cat: "promo", src: "MIT · motion-graphics", desc: "15–20s crisp promo driving clicks/saves.", mode: "kinetic_typo", mood: "warm_story", music: "warm_piano", grad: "linear-gradient(135deg,#3b0764,#be185d)" },
     { slug: "loop-cover", name: "Loop Cover Reel", cat: "promo", src: "MIT · motion-graphics", desc: "Tight hypnotic looping hook visual.", mode: "kinetic_typo", mood: "neon_cyber", music: "upbeat_synth", grad: "linear-gradient(135deg,#0c4a6e,#4f46e5)" },
     { slug: "motion-effects", name: "Motion Effects Pack", cat: "promo", src: "MIT · motion-graphics", desc: "UI search-to-results style motion cards.", mode: "motion_cards", mood: "cinematic_dark", music: "upbeat_synth", grad: "linear-gradient(135deg,#111827,#059669)" },
     // artemnovitckii/claude-animation-skills (MIT — Viral Animations)
-    { slug: "ps2", name: "PS2 Retro Scene", cat: "animation", src: "MIT · claude-anim", desc: "Animated blocky retro story with radar vibe.", mode: "roblox_2d_story", mood: "neon_cyber", music: "upbeat_synth", grad: "linear-gradient(135deg,#172554,#2563eb)" },
+    { slug: "ps2", name: "PS2 Retro 3D Scene", cat: "animation", src: "MIT · claude-anim", desc: "Retro synthwave 3D valley & monolith pillars.", mode: "threejs_3d", mood: "neon_cyber", music: "upbeat_synth", grad: "linear-gradient(135deg,#172554,#2563eb)", previewUrl: "https://github.com/artemnovitckii/claude-animation-skills/tree/main/skills/ps2" },
     { slug: "sims", name: "Sims Life-Sim", cat: "animation", src: "MIT · claude-anim", desc: "Animated 2D life-sim comedy characters.", mode: "roblox_2d_story", mood: "warm_story", music: "warm_piano", grad: "linear-gradient(135deg,#065f46,#10b981)" },
     { slug: "roblox", name: "Roblox 2D Story", cat: "animation", src: "Native + MIT · Anim", desc: "Walking, blinking & talking blocky 2D characters!", mode: "roblox_2d_story", mood: "neon_cyber", music: "upbeat_synth", grad: "linear-gradient(135deg,#7f1d1d,#ef4444)" },
     { slug: "anthropic", name: "Anthropic Horizon", cat: "animation", src: "MIT · claude-anim", desc: "Calm poetic launch film look.", mode: "kinetic_typo", mood: "warm_story", music: "warm_piano", grad: "linear-gradient(135deg,#431407,#d97757)" },
     { slug: "vox", name: "Vox Paper Collage", cat: "animation", src: "MIT · claude-anim", desc: "Pop-up map, red yarn & highlighter feel.", mode: "motion_cards", mood: "cinematic_gold", music: "lofi_pulse", grad: "linear-gradient(135deg,#292524,#eab308)" },
-    { slug: "low-poly", name: "Low-Poly 3D", cat: "animation", src: "MIT · claude-anim", desc: "Animated blocky atmospheric storytelling.", mode: "roblox_2d_story", mood: "cinematic_dark", music: "lofi_pulse", grad: "linear-gradient(135deg,#1e293b,#64748b)" },
+    { slug: "low-poly", name: "Low-Poly 3D", cat: "animation", src: "MIT · claude-anim", desc: "Perspective low-poly 3D flythrough & meshes.", mode: "threejs_3d", mood: "cinematic_dark", music: "lofi_pulse", grad: "linear-gradient(135deg,#1e293b,#64748b)", previewUrl: "https://github.com/artemnovitckii/claude-animation-skills/tree/main/skills/low-poly" },
     { slug: "minecraft", name: "Minecraft Voxel", cat: "animation", src: "MIT · claude-anim", desc: "Animated voxel characters & gaming story.", mode: "roblox_2d_story", mood: "warm_story", music: "upbeat_synth", grad: "linear-gradient(135deg,#14532d,#65a30d)" },
-    { slug: "zach-3d-films", name: "Zach 3D What-If", cat: "animation", src: "MIT · claude-anim", desc: "3D curiosity explainer synced to voice.", mode: "ai_story_cinema", mood: "cinematic_gold", music: "cinematic_epic", grad: "linear-gradient(135deg,#312e81,#f59e0b)" },
+    { slug: "zach-3d-films", name: "Zach 3D What-If", cat: "animation", src: "MIT · claude-anim", desc: "True 3D curiosity diorama synced to voice.", mode: "threejs_3d", mood: "cinematic_gold", music: "cinematic_epic", grad: "linear-gradient(135deg,#312e81,#f59e0b)", previewUrl: "https://github.com/artemnovitckii/claude-animation-skills/tree/main/skills/zach-3d-films" },
     { slug: "kurzgesagt", name: "Kurzgesagt Space", cat: "animation", src: "MIT · claude-anim", desc: "Glowing flat-vector space & science style.", mode: "ai_story_cinema", mood: "neon_cyber", music: "upbeat_synth", grad: "linear-gradient(135deg,#1e1b4b,#06b6d4)" },
     { slug: "dan-koe", name: "Dan Koe Minimal", cat: "animation", src: "MIT · claude-anim", desc: "Clean B&W philosophical typography flow.", mode: "kinetic_typo", mood: "cinematic_dark", music: "warm_piano", grad: "linear-gradient(135deg,#09090b,#3f3f46)" },
     { slug: "stick-figure", name: "Stick-Figure Story", cat: "animation", src: "MIT · claude-anim", desc: "Funny fast explainer with playful pacing.", mode: "motion_cards", mood: "warm_story", music: "lofi_pulse", grad: "linear-gradient(135deg,#451a03,#ea580c)" },
@@ -175,6 +175,60 @@
     { slug: "native-whatsapp-chat", name: "WhatsApp Chat Comedy", cat: "native", src: "Native · 1080×1920", desc: "Animated chat bubbles synced to funny voice.", mode: "chat_whatsapp", mood: "warm_story", music: "lofi_pulse", grad: "linear-gradient(135deg,#064e3b,#22c55e)" },
     { slug: "native-warm-story", name: "Emotional Story Reel", cat: "native", src: "Native · 1080×1920", desc: "Warm story visuals + Piano + expressive TTS.", mode: "ai_story_cinema", mood: "warm_story", music: "warm_piano", grad: "linear-gradient(135deg,#451a03,#f59e0b)" },
     { slug: "native-roblox-2d", name: "Roblox 2D Animated Story", cat: "native", src: "Native · 1080×1920", desc: "2 blocky chars walking, blinking, lip-syncing!", mode: "roblox_2d_story", mood: "neon_cyber", music: "upbeat_synth", grad: "linear-gradient(135deg,#1d4ed8,#ef4444)" },
+    // lemomo-ai/lemo-opuscar (99 Film & 3D Miniature Styles with Verified Posters)
+    { slug: "lowpoly-island", name: "Low-Poly 3D Island", cat: "opuscar", src: "3D · Lemo Opuscar", desc: "Floating 3D isometric island plateau with orbital camera.", mode: "threejs_3d", mood: "cinematic_dark", music: "lofi_pulse", grad: "linear-gradient(135deg,#0f172a,#0ea5e9)", thumb: "https://raw.githubusercontent.com/lemomo-ai/lemo-opuscar/main/styles/lowpoly-island/poster.jpg", previewUrl: "https://github.com/lemomo-ai/lemo-opuscar/tree/main/styles/lowpoly-island" },
+    { slug: "glass-product", name: "3D Glass Product", cat: "opuscar", src: "3D · Lemo Opuscar", desc: "Faceted crystal prism centerpiece & studio lighting.", mode: "threejs_3d", mood: "neon_cyber", music: "cinematic_epic", grad: "linear-gradient(135deg,#0f172a,#38bdf8)", thumb: "https://raw.githubusercontent.com/lemomo-ai/lemo-opuscar/main/styles/glass-product/poster.jpg", previewUrl: "https://github.com/lemomo-ai/lemo-opuscar/tree/main/styles/glass-product" },
+    { slug: "hologram-hud", name: "3D Hologram HUD", cat: "opuscar", src: "3D · Lemo Opuscar", desc: "Rotating 3D wireframe gyroscope & cyberpunk grid.", mode: "threejs_3d", mood: "neon_cyber", music: "upbeat_synth", grad: "linear-gradient(135deg,#090d16,#22d3ee)", thumb: "https://raw.githubusercontent.com/lemomo-ai/lemo-opuscar/main/styles/hologram-hud/poster.jpg", previewUrl: "https://github.com/lemomo-ai/lemo-opuscar/tree/main/styles/hologram-hud" },
+    { slug: "lidar-survey", name: "3D LiDAR Survey", cat: "opuscar", src: "3D · Lemo Opuscar", desc: "3D terrain mesh & orbital wireframe globe.", mode: "threejs_3d", mood: "cinematic_dark", music: "lofi_pulse", grad: "linear-gradient(135deg,#052e16,#10b981)", thumb: "https://raw.githubusercontent.com/lemomo-ai/lemo-opuscar/main/styles/lidar-survey/poster.jpg", previewUrl: "https://github.com/lemomo-ai/lemo-opuscar/tree/main/styles/lidar-survey" },
+    { slug: "brick-toy", name: "3D Brick Toy World", cat: "opuscar", src: "3D · Lemo Opuscar", desc: "Extruded 3D voxel towers & miniature brick world.", mode: "threejs_3d", mood: "warm_story", music: "upbeat_synth", grad: "linear-gradient(135deg,#7c2d12,#f59e0b)", thumb: "https://raw.githubusercontent.com/lemomo-ai/lemo-opuscar/main/styles/brick-toy/poster.jpg", previewUrl: "https://github.com/lemomo-ai/lemo-opuscar/tree/main/styles/brick-toy" },
+    { slug: "memphis-diorama", name: "Memphis 3D Diorama", cat: "opuscar", src: "3D · Lemo Opuscar", desc: "Playful geometric 3D diorama with studio shadows.", mode: "threejs_3d", mood: "warm_story", music: "upbeat_synth", grad: "linear-gradient(135deg,#4c1d95,#ec4899)", thumb: "https://raw.githubusercontent.com/lemomo-ai/lemo-opuscar/main/styles/memphis-diorama/poster.jpg", previewUrl: "https://github.com/lemomo-ai/lemo-opuscar/tree/main/styles/memphis-diorama" },
+    { slug: "isometric-picture-book", name: "Isometric 3D Book", cat: "opuscar", src: "3D · Lemo Opuscar", desc: "Miniature diorama storybook scene in perspective 3D.", mode: "threejs_3d", mood: "warm_story", music: "warm_piano", grad: "linear-gradient(135deg,#1e293b,#fb923c)", thumb: "https://raw.githubusercontent.com/lemomo-ai/lemo-opuscar/main/styles/isometric-picture-book/poster.jpg", previewUrl: "https://github.com/lemomo-ai/lemo-opuscar/tree/main/styles/isometric-picture-book" },
+    { slug: "map-explainer", name: "3D Map Explainer", cat: "opuscar", src: "3D · Lemo Opuscar", desc: "Geopolitical 3D globe & terrain briefing flyover.", mode: "threejs_3d", mood: "cinematic_gold", music: "cinematic_epic", grad: "linear-gradient(135deg,#0c4a6e,#eab308)", thumb: "https://raw.githubusercontent.com/lemomo-ai/lemo-opuscar/main/styles/map-explainer/poster.jpg", previewUrl: "https://github.com/lemomo-ai/lemo-opuscar/tree/main/styles/map-explainer" },
+    { slug: "white-model", name: "Architectural White 3D", cat: "opuscar", src: "3D · Lemo Opuscar", desc: "Minimalist studio-lit architectural 3D form model.", mode: "threejs_3d", mood: "cinematic_dark", music: "warm_piano", grad: "linear-gradient(135deg,#1e293b,#94a3b8)", thumb: "https://raw.githubusercontent.com/lemomo-ai/lemo-opuscar/main/styles/white-model/poster.jpg", previewUrl: "https://github.com/lemomo-ai/lemo-opuscar/tree/main/styles/white-model" },
+    { slug: "backrooms", name: "3D Backrooms Horror", cat: "opuscar", src: "3D · Lemo Opuscar", desc: "First-person 3D horror corridor with volumetric beam.", mode: "threejs_3d", mood: "horror_dark", music: "horror_drone", grad: "linear-gradient(135deg,#1f1a06,#991b1b)", thumb: "https://raw.githubusercontent.com/lemomo-ai/lemo-opuscar/main/styles/backrooms/poster.jpg", previewUrl: "https://github.com/lemomo-ai/lemo-opuscar/tree/main/styles/backrooms" },
+    { slug: "desktop-flythrough", name: "3D Device Flythrough", cat: "opuscar", src: "3D · Lemo Opuscar", desc: "Floating 3D screen slab with live perspective UI panes.", mode: "threejs_3d", mood: "neon_cyber", music: "lofi_pulse", grad: "linear-gradient(135deg,#0f172a,#6366f1)", thumb: "https://raw.githubusercontent.com/lemomo-ai/lemo-opuscar/main/styles/desktop-flythrough/poster.jpg", previewUrl: "https://github.com/lemomo-ai/lemo-opuscar/tree/main/styles/desktop-flythrough" },
+    { slug: "dark-keynote", name: "Dark Keynote Reel", cat: "opuscar", src: "Lemo Opuscar · 99", desc: "High-contrast product keynote typography reel.", mode: "kinetic_typo", mood: "cinematic_dark", music: "cinematic_epic", grad: "linear-gradient(135deg,#09090b,#334155)", thumb: "https://raw.githubusercontent.com/lemomo-ai/lemo-opuscar/main/styles/dark-keynote/poster.jpg", previewUrl: "https://github.com/lemomo-ai/lemo-opuscar/tree/main/styles/dark-keynote" },
+    { slug: "dataviz", name: "DataViz Briefing", cat: "opuscar", src: "Lemo Opuscar · 99", desc: "Animated metric callouts and kinetic charts.", mode: "motion_cards", mood: "neon_cyber", music: "lofi_pulse", grad: "linear-gradient(135deg,#042f2e,#0ea5e9)", thumb: "https://raw.githubusercontent.com/lemomo-ai/lemo-opuscar/main/styles/dataviz/poster.jpg", previewUrl: "https://github.com/lemomo-ai/lemo-opuscar/tree/main/styles/dataviz" },
+    { slug: "circuit-board", name: "Circuit Board Tech", cat: "opuscar", src: "Lemo Opuscar · 99", desc: "Signal paths & chip architecture explainers.", mode: "motion_cards", mood: "neon_cyber", music: "upbeat_synth", grad: "linear-gradient(135deg,#022c22,#14b8a6)", thumb: "https://raw.githubusercontent.com/lemomo-ai/lemo-opuscar/main/styles/circuit-board/poster.jpg", previewUrl: "https://github.com/lemomo-ai/lemo-opuscar/tree/main/styles/circuit-board" },
+    { slug: "ukiyoe", name: "Ukiyo-e Woodblock", cat: "opuscar", src: "Lemo Opuscar · 99", desc: "Japanese woodblock story visuals with warm cinema grade.", mode: "ai_story_cinema", mood: "warm_story", music: "warm_piano", grad: "linear-gradient(135deg,#1e3a5f,#d97706)", thumb: "https://raw.githubusercontent.com/lemomo-ai/lemo-opuscar/main/styles/ukiyoe/poster.jpg", previewUrl: "https://github.com/lemomo-ai/lemo-opuscar/tree/main/styles/ukiyoe" },
+    { slug: "stained-glass", name: "Stained Glass Myth", cat: "opuscar", src: "Lemo Opuscar · 99", desc: "Luminous stained-glass medieval & epic storytelling.", mode: "ai_story_cinema", mood: "cinematic_gold", music: "cinematic_epic", grad: "linear-gradient(135deg,#312e81,#f59e0b)", thumb: "https://raw.githubusercontent.com/lemomo-ai/lemo-opuscar/main/styles/stained-glass/poster.jpg", previewUrl: "https://github.com/lemomo-ai/lemo-opuscar/tree/main/styles/stained-glass" },
+    // Safiullah-Rahu/claude-video-skills (61 Three.js 3D & Explainer Skills with Verified Previews)
+    { slug: "explainer-3d-diorama", name: "Three.js 3D Diorama", cat: "safiullah", src: "3D · Safiullah", desc: "3D island miniature explainer with orbiting perspective.", mode: "threejs_3d", mood: "cinematic_dark", music: "lofi_pulse", grad: "linear-gradient(135deg,#0f172a,#38bdf8)", thumb: "https://raw.githubusercontent.com/Safiullah-Rahu/claude-video-skills/main/skills/explainer-3d-diorama/preview.jpg", previewUrl: "https://github.com/Safiullah-Rahu/claude-video-skills/tree/main/skills/explainer-3d-diorama" },
+    { slug: "explainer-rules-horror-3d", name: "3D Rules Horror", cat: "safiullah", src: "3D · Safiullah", desc: "First-person 3D horror hallway with dramatic suspense.", mode: "threejs_3d", mood: "horror_dark", music: "horror_drone", grad: "linear-gradient(135deg,#180408,#dc2626)", thumb: "https://raw.githubusercontent.com/Safiullah-Rahu/claude-video-skills/main/skills/explainer-rules-horror-3d/preview.jpg", previewUrl: "https://github.com/Safiullah-Rahu/claude-video-skills/tree/main/skills/explainer-rules-horror-3d" },
+    { slug: "explainer-money-news-3d", name: "3D Money News", cat: "safiullah", src: "3D · Safiullah", desc: "3D finance/crypto prism stage & bold news ticker.", mode: "threejs_3d", mood: "cinematic_gold", music: "cinematic_epic", grad: "linear-gradient(135deg,#1c1917,#eab308)", thumb: "https://raw.githubusercontent.com/Safiullah-Rahu/claude-video-skills/main/skills/explainer-money-news-3d/preview.jpg", previewUrl: "https://github.com/Safiullah-Rahu/claude-video-skills/tree/main/skills/explainer-money-news-3d" },
+    { slug: "explainer-gold-studio", name: "3D Gold Studio", cat: "safiullah", src: "3D · Safiullah", desc: "Luxury gold 3D crystal stage & documentary narration.", mode: "threejs_3d", mood: "cinematic_gold", music: "cinematic_epic", grad: "linear-gradient(135deg,#271c04,#f59e0b)", thumb: "https://raw.githubusercontent.com/Safiullah-Rahu/claude-video-skills/main/skills/explainer-gold-studio/preview.jpg", previewUrl: "https://github.com/Safiullah-Rahu/claude-video-skills/tree/main/skills/explainer-gold-studio" },
+    { slug: "explainer-ps1-whatif", name: "PS1 3D What-If", cat: "safiullah", src: "3D · Safiullah", desc: "Retro low-poly 3D flythrough for uncanny stories.", mode: "threejs_3d", mood: "horror_dark", music: "horror_drone", grad: "linear-gradient(135deg,#1e1b4b,#ef4444)", thumb: "https://raw.githubusercontent.com/Safiullah-Rahu/claude-video-skills/main/skills/explainer-ps1-whatif/preview.jpg", previewUrl: "https://github.com/Safiullah-Rahu/claude-video-skills/tree/main/skills/explainer-ps1-whatif" },
+    { slug: "explainer-phone-chat-3d", name: "3D Phone Story", cat: "safiullah", src: "3D · Safiullah", desc: "Floating 3D smartphone slab showcasing viral chats.", mode: "threejs_3d", mood: "neon_cyber", music: "upbeat_synth", grad: "linear-gradient(135deg,#0f172a,#8b5cf6)", thumb: "https://raw.githubusercontent.com/Safiullah-Rahu/claude-video-skills/main/skills/explainer-phone-chat-3d/preview.jpg", previewUrl: "https://github.com/Safiullah-Rahu/claude-video-skills/tree/main/skills/explainer-phone-chat-3d" },
+    { slug: "explainer-satire-globe", name: "3D Satire Globe", cat: "safiullah", src: "3D · Safiullah", desc: "Rotating 3D Earth wireframe globe + geo terrain.", mode: "threejs_3d", mood: "cinematic_dark", music: "lofi_pulse", grad: "linear-gradient(135deg,#082f49,#06b6d4)", thumb: "https://raw.githubusercontent.com/Safiullah-Rahu/claude-video-skills/main/skills/explainer-satire-globe/preview.jpg", previewUrl: "https://github.com/Safiullah-Rahu/claude-video-skills/tree/main/skills/explainer-satire-globe" },
+    { slug: "explainer-engineering-hud", name: "3D Engineering HUD", cat: "safiullah", src: "3D · Safiullah", desc: "3D CAD gyroscope HUD for tech & space breakdowns.", mode: "threejs_3d", mood: "neon_cyber", music: "lofi_pulse", grad: "linear-gradient(135deg,#09090b,#22d3ee)", thumb: "https://raw.githubusercontent.com/Safiullah-Rahu/claude-video-skills/main/skills/explainer-engineering-hud/preview.jpg", previewUrl: "https://github.com/Safiullah-Rahu/claude-video-skills/tree/main/skills/explainer-engineering-hud" },
+    { slug: "explainer-kurzgesagt-style", name: "Kurzgesagt Explainer", cat: "safiullah", src: "Safiullah · 61", desc: "Cosmic flat-vector storytelling & vibrant hooks.", mode: "ai_story_cinema", mood: "neon_cyber", music: "upbeat_synth", grad: "linear-gradient(135deg,#1e1b4b,#06b6d4)", thumb: "https://raw.githubusercontent.com/Safiullah-Rahu/claude-video-skills/main/skills/explainer-kurzgesagt-style/preview.jpg", previewUrl: "https://github.com/Safiullah-Rahu/claude-video-skills/tree/main/skills/explainer-kurzgesagt-style" },
+    { slug: "explainer-saas-ui", name: "SaaS UI Launch", cat: "safiullah", src: "Safiullah · 61", desc: "App UI showcase cards for product & AI demos.", mode: "motion_cards", mood: "neon_cyber", music: "lofi_pulse", grad: "linear-gradient(135deg,#0f172a,#3b82f6)", thumb: "https://raw.githubusercontent.com/Safiullah-Rahu/claude-video-skills/main/skills/explainer-saas-ui/preview.jpg", previewUrl: "https://github.com/Safiullah-Rahu/claude-video-skills/tree/main/skills/explainer-saas-ui" },
+    { slug: "explainer-ted-ed", name: "TED-Ed Storyboard", cat: "safiullah", src: "Safiullah · 61", desc: "Warm educational story cards & narrative voice.", mode: "ai_story_cinema", mood: "warm_story", music: "warm_piano", grad: "linear-gradient(135deg,#451a03,#ea580c)", thumb: "https://raw.githubusercontent.com/Safiullah-Rahu/claude-video-skills/main/skills/explainer-ted-ed/preview.jpg", previewUrl: "https://github.com/Safiullah-Rahu/claude-video-skills/tree/main/skills/explainer-ted-ed" },
+    { slug: "explainer-kinetic-word-edit", name: "Kinetic Word Edit", cat: "safiullah", src: "Safiullah · 61", desc: "Rapid word-by-word punch reel for viral hooks.", mode: "kinetic_typo", mood: "cinematic_dark", music: "upbeat_synth", grad: "linear-gradient(135deg,#18181b,#2563eb)", thumb: "https://raw.githubusercontent.com/Safiullah-Rahu/claude-video-skills/main/skills/explainer-kinetic-word-edit/preview.jpg", previewUrl: "https://github.com/Safiullah-Rahu/claude-video-skills/tree/main/skills/explainer-kinetic-word-edit" },
+    // Vincentwei1021/video-shotcraft (124 Shot Recipe Cards with Verified Posters)
+    { slug: "basic-3d-scene", name: "3D ShotCraft Stage", cat: "shotcraft", src: "3D · ShotCraft", desc: "Multi-plane 3D perspective camera recipe card.", mode: "threejs_3d", mood: "cinematic_dark", music: "cinematic_epic", grad: "linear-gradient(135deg,#0f172a,#4f46e5)", thumb: "https://raw.githubusercontent.com/Vincentwei1021/video-shotcraft/main/gallery/media/poster/basic-3d-scene.jpg", previewUrl: "https://github.com/Vincentwei1021/video-shotcraft/blob/main/references/shots/camera/basic-3d-scene.md" },
+    { slug: "carousel-3d", name: "3D Carousel Orbit", cat: "shotcraft", src: "3D · ShotCraft", desc: "Rotating 3D showcase prism & orbital camera rig.", mode: "threejs_3d", mood: "neon_cyber", music: "upbeat_synth", grad: "linear-gradient(135deg,#1e1b4b,#22d3ee)", thumb: "https://raw.githubusercontent.com/Vincentwei1021/video-shotcraft/main/gallery/media/poster/carousel-3d.jpg", previewUrl: "https://github.com/Vincentwei1021/video-shotcraft/tree/main/references/shots" },
+    { slug: "terminal-3d", name: "3D Terminal HUD", cat: "shotcraft", src: "3D · ShotCraft", desc: "3D floating developer hologram & telemetry HUD.", mode: "threejs_3d", mood: "neon_cyber", music: "lofi_pulse", grad: "linear-gradient(135deg,#09090b,#10b981)", thumb: "https://raw.githubusercontent.com/Vincentwei1021/video-shotcraft/main/gallery/media/poster/terminal-3d.jpg", previewUrl: "https://github.com/Vincentwei1021/video-shotcraft/blob/main/references/shots/camera/terminal-3d.md" },
+    { slug: "cursor-flyover", name: "3D Cursor Flyover", cat: "shotcraft", src: "3D · ShotCraft", desc: "Tilted 3D UI slab flyover for SaaS/app demos.", mode: "threejs_3d", mood: "cinematic_dark", music: "lofi_pulse", grad: "linear-gradient(135deg,#0f172a,#38bdf8)", thumb: "https://raw.githubusercontent.com/Vincentwei1021/video-shotcraft/main/gallery/media/poster/cursor-flyover.jpg", previewUrl: "https://github.com/Vincentwei1021/video-shotcraft/blob/main/references/shots/camera/cursor-flyover.md" },
+    { slug: "flying-words", name: "Flying Words Slam", cat: "shotcraft", src: "ShotCraft · 124", desc: "High-energy word swarm & beat-synced typography.", mode: "kinetic_typo", mood: "cinematic_dark", music: "upbeat_synth", grad: "linear-gradient(135deg,#18181b,#f43f5e)", thumb: "https://raw.githubusercontent.com/Vincentwei1021/video-shotcraft/main/gallery/media/poster/flying-words.jpg", previewUrl: "https://github.com/Vincentwei1021/video-shotcraft/tree/main/references/shots/typography" },
+    { slug: "countdown-arc-scatter", name: "Countdown Arc Hook", cat: "shotcraft", src: "ShotCraft · 124", desc: "Dynamic countdown arc reveal for 3-second hooks.", mode: "kinetic_typo", mood: "neon_cyber", music: "upbeat_synth", grad: "linear-gradient(135deg,#312e81,#06b6d4)", thumb: "https://raw.githubusercontent.com/Vincentwei1021/video-shotcraft/main/gallery/media/poster/countdown-arc-scatter.jpg", previewUrl: "https://github.com/Vincentwei1021/video-shotcraft/tree/main/references/shots/opening" },
+    { slug: "quad-split-parallel-scenes", name: "Quad Split Compare", cat: "shotcraft", src: "ShotCraft · 124", desc: "Multi-scene comparison layout for tool roundups.", mode: "motion_cards", mood: "neon_cyber", music: "lofi_pulse", grad: "linear-gradient(135deg,#0f172a,#2563eb)", thumb: "https://raw.githubusercontent.com/Vincentwei1021/video-shotcraft/main/gallery/media/poster/quad-split-parallel-scenes.jpg", previewUrl: "https://github.com/Vincentwei1021/video-shotcraft/tree/main/references/shots/rhythm" },
+    { slug: "product-card-progressive-assemble", name: "Product Card Assemble", cat: "shotcraft", src: "ShotCraft · 124", desc: "Progressive feature card build for launches.", mode: "motion_cards", mood: "cinematic_gold", music: "lofi_pulse", grad: "linear-gradient(135deg,#1c1917,#d97706)", thumb: "https://raw.githubusercontent.com/Vincentwei1021/video-shotcraft/main/gallery/media/poster/product-card-progressive-assemble.jpg", previewUrl: "https://github.com/Vincentwei1021/video-shotcraft/tree/main/references/shots/ui-entrance" },
+    // deenukhan/animation-styles (39 Code-Drawn Styles with Verified Video & WebP Thumbs)
+    { slug: "57-low-poly-island", name: "57 · Low-Poly Island 3D", cat: "deenukhan", src: "3D · Deenukhan", desc: "Code-drawn floating 3D island + live MP4 preview.", mode: "threejs_3d", mood: "cinematic_dark", music: "lofi_pulse", grad: "linear-gradient(135deg,#0f172a,#0284c7)", thumb: "https://raw.githubusercontent.com/deenukhan/animation-styles/main/media/thumbs/57_low_poly_island.webp", previewUrl: "https://github.com/deenukhan/animation-styles/blob/main/media/videos/57_low_poly_island.mp4" },
+    { slug: "58-brick-toy", name: "58 · Brick Toy 3D", cat: "deenukhan", src: "3D · Deenukhan", desc: "Playful 3D voxel toy blocks + video sample.", mode: "threejs_3d", mood: "warm_story", music: "upbeat_synth", grad: "linear-gradient(135deg,#7c2d12,#ea580c)", thumb: "https://raw.githubusercontent.com/deenukhan/animation-styles/main/media/thumbs/58_brick_toy.webp", previewUrl: "https://github.com/deenukhan/animation-styles/blob/main/media/videos/58_brick_toy.mp4" },
+    { slug: "59-glass-product", name: "59 · Glass Product 3D", cat: "deenukhan", src: "3D · Deenukhan", desc: "Refractive 3D crystal prism reveal + video sample.", mode: "threejs_3d", mood: "neon_cyber", music: "cinematic_epic", grad: "linear-gradient(135deg,#0f172a,#38bdf8)", thumb: "https://raw.githubusercontent.com/deenukhan/animation-styles/main/media/thumbs/59_glass_product.webp", previewUrl: "https://github.com/deenukhan/animation-styles/blob/main/media/videos/59_glass_product.mp4" },
+    { slug: "80-lidar-survey", name: "80 · LiDAR Terrain 3D", cat: "deenukhan", src: "3D · Deenukhan", desc: "Point-cloud terrain & 3D globe wireframe.", mode: "threejs_3d", mood: "cinematic_dark", music: "lofi_pulse", grad: "linear-gradient(135deg,#052e16,#10b981)", thumb: "https://raw.githubusercontent.com/deenukhan/animation-styles/main/media/thumbs/80_lidar_survey.webp", previewUrl: "https://github.com/deenukhan/animation-styles/blob/main/media/videos/80_lidar_survey.mp4" },
+    { slug: "84-hologram-hud", name: "84 · Hologram HUD 3D", cat: "deenukhan", src: "3D · Deenukhan", desc: "Sci-fi 3D gyroscope rings & cyberpunk grid.", mode: "threejs_3d", mood: "neon_cyber", music: "upbeat_synth", grad: "linear-gradient(135deg,#09090b,#22d3ee)", thumb: "https://raw.githubusercontent.com/deenukhan/animation-styles/main/media/thumbs/84_hologram_hud.webp", previewUrl: "https://github.com/deenukhan/animation-styles/blob/main/media/videos/84_hologram_hud.mp4" },
+    { slug: "01-whiteboard", name: "01 · Whiteboard Sketch", cat: "deenukhan", src: "Deenukhan · 39", desc: "Clean blueprint & whiteboard educational explainer.", mode: "motion_cards", mood: "warm_story", music: "lofi_pulse", grad: "linear-gradient(135deg,#1e293b,#64748b)", thumb: "https://raw.githubusercontent.com/deenukhan/animation-styles/main/media/thumbs/01_whiteboard.webp", previewUrl: "https://github.com/deenukhan/animation-styles/blob/main/media/videos/01_whiteboard.mp4" },
+    { slug: "21-cel-anime-80s", name: "21 · Retro Cel Anime", cat: "deenukhan", src: "Deenukhan · 39", desc: "Classic anime cinema vibe with warm story audio.", mode: "ai_story_cinema", mood: "warm_story", music: "upbeat_synth", grad: "linear-gradient(135deg,#312e81,#ec4899)", thumb: "https://raw.githubusercontent.com/deenukhan/animation-styles/main/media/thumbs/21_cel_anime_80s.webp", previewUrl: "https://github.com/deenukhan/animation-styles/blob/main/media/videos/21_cel_anime_80s.mp4" },
+    { slug: "64-pixel-art-rpg", name: "64 · Pixel Art RPG", cat: "deenukhan", src: "Deenukhan · 39", desc: "Animated retro game character & RPG adventure.", mode: "roblox_2d_story", mood: "neon_cyber", music: "upbeat_synth", grad: "linear-gradient(135deg,#14532d,#22c55e)", thumb: "https://raw.githubusercontent.com/deenukhan/animation-styles/main/media/thumbs/64_pixel_art_rpg.webp", previewUrl: "https://github.com/deenukhan/animation-styles/blob/main/media/videos/64_pixel_art_rpg.mp4" },
+    // Viprasol-Tech/claude-video-editing-skills (95 Hindi/Devanagari & Retention Skins)
+    { slug: "vip-retention-reel", name: "Retention Hook Reel", cat: "viprasol", src: "Hindi · Viprasol 95", desc: "1.5s hook + tight jump cuts tuned for Hinglish/Hindi.", mode: "kinetic_typo", mood: "cinematic_dark", music: "upbeat_synth", grad: "linear-gradient(135deg,#0f172a,#f97316)", previewUrl: "https://github.com/Viprasol-Tech/claude-video-editing-skills/blob/main/docs/catalog.md" },
+    { slug: "vip-poetry-reel", name: "Devanagari Poetry Reel", cat: "viprasol", src: "Hindi · Viprasol 95", desc: "Warm Hindi shayari/story visuals + soft piano.", mode: "ai_story_cinema", mood: "warm_story", music: "warm_piano", grad: "linear-gradient(135deg,#4c1d95,#ec4899)", previewUrl: "https://github.com/Viprasol-Tech/claude-video-editing-skills/blob/main/docs/catalog.md" },
+    { slug: "vip-glass-ribbon", name: "Glass Ribbon Glow", cat: "viprasol", src: "Hindi · Viprasol 95", desc: "Violet bokeh motion cards with crisp serif/sans mix.", mode: "motion_cards", mood: "neon_cyber", music: "lofi_pulse", grad: "linear-gradient(135deg,#2e1065,#7c3aed)", previewUrl: "https://github.com/Viprasol-Tech/claude-video-editing-skills/blob/main/docs/catalog.md" },
+    { slug: "vip-glow-cutout", name: "Gold Rim Explainer", cat: "viprasol", src: "Hindi · Viprasol 95", desc: "High-retention boxed Hindi captions + gold highlights.", mode: "motion_cards", mood: "cinematic_gold", music: "cinematic_epic", grad: "linear-gradient(135deg,#292524,#eab308)", previewUrl: "https://github.com/Viprasol-Tech/claude-video-editing-skills/blob/main/docs/catalog.md" },
+    { slug: "vip-hinglish-explainer", name: "Faceless Hinglish Reel", cat: "viprasol", src: "Hindi · Viprasol 95", desc: "Fast word-by-word Hinglish captions, zero GPU needed.", mode: "kinetic_typo", mood: "cinematic_dark", music: "lofi_pulse", grad: "linear-gradient(135deg,#0f172a,#10b981)", previewUrl: "https://github.com/Viprasol-Tech/claude-video-editing-skills/blob/main/docs/catalog.md" },
   ];
 
   let catalogCat = "all";
@@ -735,19 +789,34 @@
   function renderDesigns() {
     const grid = $("designsGrid");
     if (!grid) return;
-    const rows = designFilter === "all" ? DESIGN_CATALOG : DESIGN_CATALOG.filter((x) => x.cat === designFilter);
-    grid.innerHTML = rows.map((d) => `
+    const rows = designFilter === "all"
+      ? DESIGN_CATALOG
+      : designFilter === "3d"
+      ? DESIGN_CATALOG.filter((x) => x.cat === "3d" || x.mode === "threejs_3d")
+      : DESIGN_CATALOG.filter((x) => x.cat === designFilter);
+    grid.innerHTML = rows.map((d) => {
+      const swatchBg = d.thumb
+        ? `linear-gradient(rgba(8,10,18,0.34),rgba(8,10,18,0.78)),url('${esc(d.thumb)}') center/cover,${d.grad}`
+        : d.grad;
+      const actionHtml = d.previewUrl
+        ? `<div class="auth-btn-row" style="margin-top:auto">
+             <button type="button" class="btn-primary use-design-btn" data-slug="${esc(d.slug)}">Use Design</button>
+             <a class="btn-outline" href="${esc(d.previewUrl)}" target="_blank" rel="noopener">Preview ↗</a>
+           </div>`
+        : `<button type="button" class="btn-primary use-design-btn" style="margin-top:auto" data-slug="${esc(d.slug)}">Use Design</button>`;
+      return `
       <div class="design-card">
-        <div class="design-swatch" style="background:${d.grad}">
+        <div class="design-swatch" style="background:${swatchBg}">
           <span class="design-badge">${esc(d.src)}</span>
           <strong>${esc(d.name)}</strong>
         </div>
         <div class="design-body">
           <p>${esc(d.desc)}</p>
           <div class="design-meta">${esc(d.mode)} · ${esc(d.music)}</div>
-          <button type="button" class="btn-primary use-design-btn" style="margin-top:auto" data-slug="${esc(d.slug)}">Use Design</button>
+          ${actionHtml}
         </div>
-      </div>`).join("");
+      </div>`;
+    }).join("");
     grid.querySelectorAll(".use-design-btn").forEach((b) => b.addEventListener("click", () => applyDesignPreset(b.dataset.slug)));
   }
 
@@ -922,9 +991,22 @@
       : key === "facebook"
       ? `https://www.facebook.com/v20.0/dialog/oauth?client_id=${encodeURIComponent(cid)}&redirect_uri=${redirectUri}&scope=pages_manage_posts,pages_read_engagement,pages_show_list&response_type=code&state=${state}`
       : `https://www.tiktok.com/v2/auth/authorize/?client_key=${encodeURIComponent(cid)}&redirect_uri=${redirectUri}&scope=user.info.basic,video.publish&response_type=code&state=${state}`;
-    window.open(url, `oauth_${key}`, "width=540,height=700,noopener");
-    st.textContent = `Opened separate ${key} OAuth page.`;
+    window.open(url, `oauth_${key}`, "width=540,height=700");
+    st.textContent = `Opened separate ${key} OAuth page — finish sign-in in the popup.`;
   }
+
+  window.addEventListener("message", (ev) => {
+    const d = ev?.data;
+    if (!d || d.type !== "autoshorts_oauth" || !d.platform) return;
+    const st = $("platGlobalStatus");
+    if (d.ok) {
+      platTokens[d.platform] = d.access_token || (d.code_received ? "oauth_code_verified" : "connected");
+      if (st) st.textContent = `${d.platform} OAuth connected!`;
+      renderPlatforms();
+    } else if (st && d.error) {
+      st.textContent = `${d.platform} OAuth failed: ${d.error}`;
+    }
+  });
 
   function renderPlatforms() {
     const items = [
@@ -1291,7 +1373,7 @@
             api_key: gemKey,
             voice_name: $("chatVoice")?.value || "Puck",
             mood: $("chatMood")?.value || "warm",
-            lang: "hi",
+            lang: /[\u0900-\u097F]/.test(text) ? "hi" : (($("chatLang")?.value === "en") ? "en" : "hi"),
           }),
         });
         const td = await tr.json();
@@ -1321,12 +1403,60 @@
     }));
     row.querySelectorAll(".sheet-btn").forEach((b) => b.addEventListener("click", () => $("sheetModal").classList.remove("hidden")));
     row.querySelectorAll(".remix-inline-btn").forEach((b) => b.addEventListener("click", () => setRemixReference(b.dataset.ref)));
-    row.querySelectorAll(".approve-btn").forEach((b) => b.addEventListener("click", () => {
-      if (!platTokens.youtube) {
+    row.querySelectorAll(".approve-btn").forEach((b) => b.addEventListener("click", async () => {
+      const targets = Object.entries(platTokens).filter(([, tok]) => Boolean(tok)).map(([k]) => k).filter((k) => k !== "gdrive");
+      if (!targets.length) {
         switchPane("platforms");
-        appendMsg("assistant", "YouTube par upload ke liye **Connect Platforms → YouTube Shorts → Connect** click karo.");
-      } else {
-        appendMsg("assistant", "YouTube OAuth connected hai — upload ready!");
+        appendMsg("assistant", "Upload ke liye pehle **Connect Platforms** mein YouTube / Instagram / Facebook / TikTok connect karo.");
+        return;
+      }
+      const idToken = await getFirebaseIdToken();
+      if (!idToken) {
+        appendMsg("assistant", "Approve & Upload ke liye Google/Email sign-in zaroori hai.");
+        return;
+      }
+      b.disabled = true;
+      b.textContent = "Uploading…";
+      try {
+        const dr = await fetch(`${API_BASE}/api/jobs`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+          body: JSON.stringify({
+            action: "dispatch",
+            inputs: {
+              lang: $("chatLang")?.value || loadSettings().lang || "hi",
+              theme: "auto",
+              video_mode: $("chatVideoMode")?.value || "motion_cards",
+              mood: $("chatMood")?.value || "cinematic_dark",
+              music_style: $("chatMusic")?.value || "lofi_pulse",
+              voice_name: $("chatVoice")?.value || "",
+              design_preset: activeDesignPreset || "",
+              topic_override: String(video?.title || video?.repo || "").slice(0, 260),
+              platforms: targets.join(","),
+              upload_mode: "auto_upload",
+            },
+          }),
+        });
+        const dj = await dr.json();
+        const url = dj.actions_url || ACTIONS_URL;
+        if (dj.ok) {
+          const pgId = `pg-up-${Date.now()}`;
+          appendMsg(
+            "assistant",
+            `Auto-upload job **${targets.join(", ")}** ke liye GitHub Actions cloud par start ho gaya hai!`,
+            ["auto_upload"],
+            null,
+            `<div id="${pgId}" class="progress-card"><div class="progress-head"><span>Live Cloud Upload</span><span class="pg-badge pill-ok">Queued</span></div><div class="progress-track"><div class="progress-fill" style="width:10%"></div></div><div class="progress-step">10% · Waiting for runner…</div><div class="msg-action-row"><a class="btn-tonal pg-link" href="${esc(url)}" target="_blank" rel="noopener">Open GitHub Actions</a></div></div>`
+          );
+          setTimeout(() => { const card = $(pgId); if (card) startCloudProgressPoll(card, url); }, 80);
+        } else {
+          appendMsg("assistant", dj.dispatched?.reason || dj.error || `Dispatch failed (HTTP ${dr.status}).`, ["error"]);
+        }
+      } catch (e) {
+        appendMsg("assistant", `Upload trigger error: ${e.message}`, ["error"]);
+      } finally {
+        b.disabled = false;
+        b.textContent = "Approve & Upload";
       }
     }));
     $("messagesList").appendChild(row);

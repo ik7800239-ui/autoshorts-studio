@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -14,6 +15,11 @@ sys.path.insert(0, str(ROOT))
 from agents import llm_router  # noqa: E402
 
 BLOCKED_TERMS = ("nsfw", "porn", "hentai", "gambling", "casino", "betting", "18+", "adult")
+
+
+def _clean_spoken_text(txt: str) -> str:
+    cleaned = re.sub(r"\[[^\]]{1,24}\]", " ", str(txt or ""))
+    return re.sub(r"\s+", " ", cleaned).strip()
 
 
 def run_qa(job_path: Path) -> dict[str, Any]:
@@ -66,6 +72,8 @@ Return STRICT JSON only:
         job["title"] = qa["seo_title_yt"]
     if qa.get("refined_voice_script") and len(str(qa["refined_voice_script"]).split()) >= 20:
         job["voice_script"] = qa["refined_voice_script"]
+    if job.get("clean_voice", True):
+        job["voice_script"] = _clean_spoken_text(str(job.get("voice_script") or ""))
 
     job_path.write_text(json.dumps(job, indent=2, ensure_ascii=False), encoding="utf-8")
     return job["qa_report"]
