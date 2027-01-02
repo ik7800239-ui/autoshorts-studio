@@ -54,18 +54,27 @@ def upload_to_youtube(mp4_path: Path, meta: dict[str, Any], privacy: str = "publ
     creds.refresh(Request())
     yt = build("youtube", "v3", credentials=creds, cache_discovery=False)
 
-    title = str(meta.get("title") or "AI GitHub Short #shorts")[:95]
+    title = str(meta.get("title") or "AI Short #shorts")[:95]
     if "#shorts" not in title.lower():
         title = (title[:87] + " #shorts").strip()
+    extra_tags = str(meta.get("extra_hashtags") or "").strip()
+    desc = str(meta.get("description") or "")
+    if extra_tags and extra_tags not in desc:
+        desc = f"{desc}\n\n{extra_tags}".strip()
+    if meta.get("ai_disclosure"):
+        desc = f"{desc}\n\n#MadeWithAI #AIGenerated".strip()
+    status_obj: dict[str, Any] = {"privacyStatus": privacy, "selfDeclaredMadeForKids": False}
+    if meta.get("ai_disclosure"):
+        status_obj["containsSyntheticMedia"] = True
     body = {
         "snippet": {
             "title": title,
-            "description": str(meta.get("description") or "")[:4500],
-            "tags": list(meta.get("tags") or ["ai", "github", "shorts"])[:15],
+            "description": desc[:4500],
+            "tags": list(meta.get("tags") or ["ai", "trending", "shorts"])[:15],
             "categoryId": "28",
             "defaultLanguage": "hi" if meta.get("lang") == "hi" else "en",
         },
-        "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": False},
+        "status": status_obj,
     }
     media = MediaFileUpload(str(mp4_path), chunksize=-1, resumable=True, mimetype="video/mp4")
     resp = yt.videos().insert(part="snippet,status", body=body, media_body=media).execute()
@@ -79,15 +88,31 @@ def upload_to_instagram(public_mp4_url: str, caption: str) -> dict[str, Any]:
     if not (ig_id and tok and public_mp4_url):
         return {"ok": False, "skipped": True, "reason": "Requires IG_BUSINESS_ACCOUNT_ID, META_LONG_LIVED_TOKEN, and public MP4 URL (R2)."}
     try:
+        import time
         data = urllib.parse.urlencode({"media_type": "REELS", "video_url": public_mp4_url, "caption": caption[:2100], "access_token": tok}).encode()
         req = urllib.request.Request(f"https://graph.facebook.com/v20.0/{ig_id}/media", data=data, method="POST")
         creation_id = json.loads(urllib.request.urlopen(req, timeout=30).read()).get("id")
         if not creation_id:
             return {"ok": False, "error": "IG container creation returned no id."}
+        # FIX: Poll Meta Graph container status until FINISHED (otherwise media_publish fails while video processes!)
+        ready = False
+        last_status = ""
+        for _ in range(18):
+            time.sleep(5)
+            st_url = f"https://graph.facebook.com/v20.0/{creation_id}?fields=status_code,status&access_token={urllib.parse.quote(tok)}"
+            st_res = json.loads(urllib.request.urlopen(st_url, timeout=20).read())
+            last_status = str(st_res.get("status_code") or "").upper()
+            if last_status == "FINISHED":
+                ready = True
+                break
+            if last_status in ("ERROR", "EXPIRED"):
+                return {"ok": False, "error": f"IG container failed ({last_status}): {st_res.get('status', '')}"}
+        if not ready:
+            return {"ok": False, "error": f"IG container timed out (last status={last_status or 'UNKNOWN'})."}
         pub_data = urllib.parse.urlencode({"creation_id": creation_id, "access_token": tok}).encode()
         pub_req = urllib.request.Request(f"https://graph.facebook.com/v20.0/{ig_id}/media_publish", data=pub_data, method="POST")
         pub_res = json.loads(urllib.request.urlopen(pub_req, timeout=30).read())
-        return {"ok": True, "media_id": pub_res.get("id", "")}
+        return {"ok": True, "media_id": pub_res.get("id", ""), "container_status": last_status}
     except Exception as exc:
         return {"ok": False, "error": str(exc)[:240]}
 

@@ -105,6 +105,45 @@ def fetch_hn_ai_stories(limit: int = 8) -> list[dict[str, Any]]:
     return out
 
 
+def fetch_google_news_rss(query: str, limit: int = 5) -> list[str]:
+    """Live Google News RSS lookup for ANY custom topic/niche (zero extra deps)."""
+    q = str(query or "").strip()
+    if not q:
+        return []
+    try:
+        import xml.etree.ElementTree as ET
+        url = f"https://news.google.com/rss/search?q={urllib.parse.quote(q)}&hl=en-IN&gl=IN&ceid=IN:en"
+        req = urllib.request.Request(url, headers={"User-Agent": UA})
+        raw = urllib.request.urlopen(req, timeout=10).read()
+        root = ET.fromstring(raw)
+        items = []
+        for it in root.findall(".//item")[:limit]:
+            t = (it.findtext("title") or "").strip()
+            if t:
+                items.append(t)
+        return items
+    except Exception:
+        return []
+
+
+def fetch_reddit_highlights(query: str, limit: int = 4) -> list[str]:
+    """Live Reddit search snippets for trending angles on any topic."""
+    q = str(query or "").strip()
+    if not q:
+        return []
+    try:
+        url = f"https://www.reddit.com/search.json?q={urllib.parse.quote(q)}&sort=hot&limit={limit}"
+        data = _http_json(url, timeout=8)
+        out = []
+        for ch in (data.get("data", {}).get("children") or [])[:limit]:
+            t = (ch.get("data", {}).get("title") or "").strip()
+            if t:
+                out.append(t)
+        return out
+    except Exception:
+        return []
+
+
 def pick_candidate(history: list[dict[str, Any]], topic_override: str = "") -> dict[str, Any]:
     if topic_override.strip():
         t = topic_override.strip()
@@ -128,17 +167,21 @@ def pick_candidate(history: list[dict[str, Any]], topic_override: str = "") -> d
                     }
                 except Exception:
                     pass
+        news_hits = fetch_google_news_rss(t, 4)
+        reddit_hits = fetch_reddit_highlights(t, 3)
+        live_notes = "; ".join(news_hits + reddit_hits)[:700]
         return {
-            "source": "manual",
-            "id": f"manual-{re.sub(r'[^a-z0-9]+', '-', t.lower())[:32]}",
-            "full_name": t[:60],
+            "source": "live_web_research" if live_notes else "manual",
+            "id": f"topic-{re.sub(r'[^a-z0-9]+', '-', t.lower())[:32]}",
+            "full_name": t[:64],
             "name": t[:28],
             "stars": 0,
             "forks": 0,
-            "language": "AI Tool",
-            "description": t,
-            "url": "https://github.com/topics/ai-agents",
-            "topics": ["ai", "automation"],
+            "language": "Live Topic",
+            "description": f"{t}. Live context: {live_notes}" if live_notes else t,
+            "url": "",
+            "topics": ["trending", "story"],
+            "research_headlines": news_hits + reddit_hits,
         }
 
     seen = {str(h.get("topic_id") or "") for h in history}
@@ -167,17 +210,24 @@ def _fmt_stars(n: int) -> str:
     return str(n)
 
 
-def build_script_and_scenes(candidate: dict[str, Any], lang: str, theme: str, video_mode: str = "motion_cards", mood: str = "cinematic_dark") -> dict[str, Any]:
+def build_script_and_scenes(
+    candidate: dict[str, Any],
+    lang: str,
+    theme: str,
+    video_mode: str = "motion_cards",
+    mood: str = "cinematic_dark",
+    brand_handle: str = "@AutoShortsAI",
+) -> dict[str, Any]:
     stars_str = _fmt_stars(candidate["stars"]) if candidate["stars"] > 0 else "LIVE"
     lang_label = (
-        "Hinglish (Roman Hindi mixed naturally with English tech words — like Juned Ai / 11Aicode)"
+        "STRICT natural Hinglish (Roman Hindi mixed smoothly with everyday English words — write title, voice_script, AND scene hooks/subtitles in Hinglish, NEVER pure English!)."
         if lang == "hi"
-        else "punchy natural English (like Nick Automates / Coding Simplified)"
+        else "punchy natural conversational English."
     )
     cinema_note = (
         f"IMPORTANT: For EVERY scene also include a vivid English `visual_prompt` describing a vertical 9:16 photorealistic/cinematic frame for AI image/video generation matching mood '{mood}' (no text/letters in image)."
         if video_mode in ("ai_story_cinema", "ai_video_api", "stock_broll")
-        else "If video_mode is chat_whatsapp, write punchy conversational chat messages inside `headline` for each scene."
+        else "If video_mode is chat_whatsapp or roblox_2d_story, write punchy conversational dialogue lines inside `headline` for each scene."
     )
 
     prompt = f"""You are a viral YouTube Shorts / Reels scriptwriter and motion-graphics director.
@@ -186,9 +236,9 @@ Write a crisp 30–42 second vertical Short about this topic/project:
 Name: {candidate['full_name']}
 Stars/Score: {stars_str}
 Language/Stack: {candidate['language']}
-Description: {candidate['description']}
+Description & Live Research: {candidate['description']}
 URL: {candidate['url']}
-Target narration language: {lang_label}
+Target language: {lang_label}
 Visual theme: {theme}
 Video mode: {video_mode}
 Mood: {mood}
@@ -196,7 +246,7 @@ Mood: {mood}
 RULES:
 - Output STRICT JSON only.
 - {cinema_note}
-- Include natural, genuine human emotion tags inline in `voice_script` (use 3 to 5 tags total): `[excited]`, `[chuckles]`, `[pause]`, `[whisper]`, `[gasps]`, `[serious]`, `[sad]`. Keep it authentic like a real human creator.
+- DO NOT include ANY square-bracket emotion tags like [excited], [chuckles], [whisper], [pause], [sad] inside `voice_script`! Write expressive, human-sounding dialogue using natural words, commas, ellipses (...), dashes (—), question marks, and exclamation marks instead.
 - Hook MUST grab attention in the first 2 seconds.
 - Do not invent fake statistics.
 - Return 6 scenes covering the full story seamlessly.
@@ -204,17 +254,17 @@ RULES:
 JSON schema:
 {{
   "title": "Catchy <= 70 char title with 1 emoji and #shorts",
-  "description": "SEO description with repo link and 5 hashtags",
-  "tags": ["ai tools", "github", "automation", "shorts"],
-  "emotion_mood": "Energetic & Excited",
-  "voice_script": "Full 65-95 word spoken script with inline [emotion] tags",
+  "description": "SEO description with key links/takeaways and 5 hashtags",
+  "tags": ["ai tools", "trending", "automation", "shorts"],
+  "emotion_mood": "Energetic & Natural",
+  "voice_script": "Full 65-95 word spoken script with NO bracket tags",
   "scenes": [
     {{"type": "hook", "eyebrow": "HOOK", "headline": "3-5 WORD BIG HOOK", "sub": "Short punchline", "visual_prompt": "vertical 9:16 dramatic cinematic opening shot"}},
     {{"type": "repo_card", "badge": "01", "stars": "{stars_str}", "repo": "{candidate['full_name']}", "title": "SHORT TITLE", "sub": "Crisp 4-7 word value prop", "lang_tag": "{candidate['language']}", "visual_prompt": "vertical 9:16 moody glowing futuristic scene"}},
     {{"type": "steps", "eyebrow": "NEXT", "title": "3 SIMPLE STEPS", "items": ["Step 1 short", "Step 2 short", "Step 3 short"], "visual_prompt": "vertical 9:16 dynamic mid-story scene"}},
-    {{"type": "terminal", "eyebrow": "ACTION", "command": "git clone ...", "lines": ["Installing...", "Rendering 1080x1920...", "Done in 10s!"], "highlight": "100% FREE", "visual_prompt": "vertical 9:16 intense climax scene"}},
-    {{"type": "graph", "eyebrow": "IMPACT", "label": "COMMUNITY STARS", "metric": "{stars_str}", "values": [12, 24, 38, 61, 88, 100], "sub": "Growing fast", "visual_prompt": "vertical 9:16 dramatic reveal shot"}},
-    {{"type": "cta", "eyebrow": "SAVE THIS", "headline": "TRY IT FREE", "sub": "Link in description", "handle": "@AutoShortsAI", "visual_prompt": "vertical 9:16 atmospheric finale shot"}}
+    {{"type": "terminal", "eyebrow": "ACTION", "command": "explore now", "lines": ["Step 1...", "Step 2...", "Done!"], "highlight": "100% REAL", "visual_prompt": "vertical 9:16 intense climax scene"}},
+    {{"type": "graph", "eyebrow": "IMPACT", "label": "MOMENTUM", "metric": "{stars_str}", "values": [12, 24, 38, 61, 88, 100], "sub": "Growing fast", "visual_prompt": "vertical 9:16 dramatic reveal shot"}},
+    {{"type": "cta", "eyebrow": "SAVE THIS", "headline": "FOLLOW FOR MORE", "sub": "Comment your topic", "handle": "{brand_handle}", "visual_prompt": "vertical 9:16 atmospheric finale shot"}}
   ]
 }}"""
 
@@ -225,11 +275,12 @@ JSON schema:
 
 def run(
     *,
-    lang: str = "auto",
+    lang: str = "hi",
     theme: str = "auto",
     video_mode: str = "motion_cards",
     mood: str = "cinematic_dark",
     topic_override: str = "",
+    brand_handle: str = "@AutoShortsAI",
     out_path: Path = DEFAULT_OUT,
     push_drive: bool = True,
 ) -> dict[str, Any]:
@@ -241,7 +292,7 @@ def run(
         theme = "dark_neon" if idx % 2 == 0 else "light_blueprint"
 
     candidate = pick_candidate(history, topic_override=topic_override)
-    script_data = build_script_and_scenes(candidate, lang=lang, theme=theme, video_mode=video_mode, mood=mood)
+    script_data = build_script_and_scenes(candidate, lang=lang, theme=theme, video_mode=video_mode, mood=mood, brand_handle=brand_handle or "@AutoShortsAI")
 
     today = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d_%H%M%S")
     slug = re.sub(r"[^a-z0-9]+", "-", candidate["name"].lower()).strip("-")[:24] or "short"
@@ -285,7 +336,7 @@ def run(
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--lang", choices=["auto", "hi", "en"], default="auto")
+    ap.add_argument("--lang", choices=["auto", "hi", "en"], default="hi")
     ap.add_argument("--theme", choices=["auto", "dark_neon", "light_blueprint"], default="auto")
     ap.add_argument("--video-mode", default="motion_cards")
     ap.add_argument("--mood", default="cinematic_dark")

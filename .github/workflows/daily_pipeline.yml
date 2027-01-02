@@ -7,11 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       lang:
-        description: "Narration language"
+        description: "Narration & captions language (defaults to Hinglish/Hindi)"
         required: false
-        default: "auto"
+        default: "hi"
         type: choice
-        options: [auto, hi, en]
+        options: [hi, en, auto]
       theme:
         description: "Visual motion theme"
         required: false
@@ -152,7 +152,7 @@ jobs:
       - name: Run Unified 4-Agent Cloud Worker
         run: |
           python3 worker/job_runner.py \
-            --lang "${{ github.event.inputs.lang || 'auto' }}" \
+            --lang "${{ github.event.inputs.lang || 'hi' }}" \
             --theme "${{ github.event.inputs.theme || 'auto' }}" \
             --video-mode "${{ github.event.inputs.video_mode || 'motion_cards' }}" \
             --mood "${{ github.event.inputs.mood || 'cinematic_dark' }}" \

@@ -16,7 +16,7 @@ from agents import research_agent, script_qa_agent, upload_agent, video_builder_
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="AutoShorts Studio v3 Universal Cloud Worker")
-    ap.add_argument("--lang", default=os.environ.get("JOB_LANG", "auto"))
+    ap.add_argument("--lang", default=os.environ.get("JOB_LANG", "hi"))
     ap.add_argument("--theme", default=os.environ.get("JOB_THEME", "auto"))
     ap.add_argument("--video-mode", default=os.environ.get("JOB_VIDEO_MODE", "motion_cards"))
     ap.add_argument("--mood", default=os.environ.get("JOB_MOOD", "cinematic_dark"))
@@ -25,6 +25,10 @@ def main() -> int:
     ap.add_argument("--music-url", default=os.environ.get("JOB_MUSIC_URL", ""))
     ap.add_argument("--voice-name", default=os.environ.get("JOB_VOICE_NAME", ""))
     ap.add_argument("--design-preset", default=os.environ.get("JOB_DESIGN_PRESET", ""))
+    ap.add_argument("--brand-handle", default=os.environ.get("JOB_BRAND_HANDLE", "@AutoShortsAI"))
+    ap.add_argument("--extra-hashtags", default=os.environ.get("JOB_EXTRA_HASHTAGS", ""))
+    ap.add_argument("--clean-voice", default=os.environ.get("JOB_CLEAN_VOICE", "true"))
+    ap.add_argument("--ai-disclosure", action="store_true", default=os.environ.get("JOB_AI_DISCLOSURE", "") == "true")
     ap.add_argument("--platforms", default=os.environ.get("JOB_PLATFORMS", "youtube"))
     ap.add_argument("--upload-mode", default=os.environ.get("JOB_UPLOAD_MODE", "preview_approve"))
     ap.add_argument("--privacy", default=os.environ.get("YOUTUBE_PRIVACY", "public"))
@@ -41,6 +45,7 @@ def main() -> int:
         video_mode=args.video_mode,
         mood=args.mood,
         topic_override=args.topic,
+        brand_handle=args.brand_handle,
         out_path=out_job,
         push_drive=not args.no_drive,
     )
@@ -50,6 +55,9 @@ def main() -> int:
     job["music_url"] = args.music_url
     job["voice_name"] = args.voice_name
     job["design_preset"] = args.design_preset
+    job["extra_hashtags"] = args.extra_hashtags
+    job["clean_voice"] = str(args.clean_voice).lower() != "false"
+    job["ai_disclosure"] = bool(args.ai_disclosure)
     out_job.write_text(json.dumps(job, indent=2, ensure_ascii=False), encoding="utf-8")
     qa = script_qa_agent.run_qa(out_job)
     print(f"      QA passed={qa.get('qa_passed')} hook_score={qa.get('hook_score')}", flush=True)

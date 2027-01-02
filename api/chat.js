@@ -101,6 +101,26 @@ const TOOL_DECLARATIONS = [
   {
     type: "function",
     function: {
+      name: "remix_video_job",
+      description: "Take a reference video URL (YouTube Short/Video) or preview video, keep its pacing/hook style, switch to a NEW topic and render in the user's saved style/canvas/voice.",
+      parameters: {
+        type: "object",
+        properties: {
+          reference_url: { type: "string", description: "Public YouTube/video URL or reference title" },
+          new_topic: { type: "string", description: "The new topic to create the remixed Short about" },
+          video_mode: { type: "string", enum: ["motion_cards", "kinetic_typo", "roblox_2d_story", "ai_story_cinema", "chat_whatsapp", "stock_broll", "ai_video_api", "claude_skills"] },
+          mood: { type: "string", enum: ["cinematic_dark", "horror_dark", "cinematic_gold", "neon_cyber", "warm_story"] },
+          music_style: { type: "string", enum: ["lofi_pulse", "cinematic_epic", "horror_drone", "warm_piano", "upbeat_synth", "none"] },
+          voice_name: { type: "string", enum: ["", "Puck", "Charon", "Kore", "Fenrir", "Aoede"] },
+          lang: { type: "string", enum: ["hi", "en", "auto"] },
+        },
+        required: ["new_topic"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
       name: "show_latest_video",
       description: "Show the sample/latest rendered video preview card inline in chat.",
       parameters: { type: "object", properties: {} },
@@ -181,7 +201,9 @@ export default async function handler(req, res) {
 
     const sysPrompt = [
       "You are AutoShorts Studio AI Controller. Reply concisely in Hinglish (Hindi in Roman script mixed with clean English terms).",
-      `Signed-in user ID is isolated. Active video_mode="${String(body.video_mode || "motion_cards")}", mood="${String(body.mood || "cinematic_dark")}", music_style="${String(body.music_style || "lofi_pulse")}", voice_name="${String(body.voice_name || "")}", design_preset="${String(body.design_preset || "")}".`,
+      `Signed-in user ID is isolated. Active lang="${String(body.lang || "hi")}", video_mode="${String(body.video_mode || "motion_cards")}", mood="${String(body.mood || "cinematic_dark")}", music_style="${String(body.music_style || "lofi_pulse")}", voice_name="${String(body.voice_name || "")}", design_preset="${String(body.design_preset || "")}".`,
+      "IMPORTANT: Default language is Hinglish/Hindi (`lang='hi'`) unless the user explicitly asks for English.",
+      "Use remix_video_job whenever the user pastes a reference video URL or asks to change the topic of a preview video while keeping their style/canvas/voice.",
       `Saved per-platform channel_rules: ${rulesSummary}.`,
       `Active uploaded user skills: ${skillsText}.`,
       `Active plugins: ${pluginsText}. Connected Remote MCP servers: ${mcpText}.`,
@@ -243,9 +265,25 @@ export default async function handler(req, res) {
         fnArgs = JSON.parse(tc?.function?.arguments || "{}");
       } catch {}
 
-      if (fnName === "create_video_job") {
+      if (fnName === "create_video_job" || fnName === "remix_video_job") {
+        let refNote = "";
+        const refUrl = String(fnArgs.reference_url || "").trim();
+        if (refUrl && /youtube\.com|youtu\.be/i.test(refUrl)) {
+          try {
+            const oe = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(refUrl)}&format=json`, { signal: AbortSignal.timeout(5000) });
+            if (oe.ok) {
+              const oj = await oe.json();
+              if (oj?.title) refNote = ` (inspired by structure/pacing of: "${String(oj.title).slice(0, 80)}")`;
+            }
+          } catch {}
+        } else if (refUrl) {
+          refNote = ` (inspired by: "${refUrl.slice(0, 80)}")`;
+        }
+        const topicFinal = fnName === "remix_video_job"
+          ? `${String(fnArgs.new_topic || "").slice(0, 200)}${refNote}`.trim()
+          : String(fnArgs.topic || "").slice(0, 300);
         const inputs = {
-          lang: String(fnArgs.lang || "auto"),
+          lang: String(fnArgs.lang || body.lang || "hi"),
           theme: String(fnArgs.theme || "auto"),
           video_mode: String(fnArgs.video_mode || body.video_mode || "motion_cards"),
           mood: String(fnArgs.mood || body.mood || "cinematic_dark"),
@@ -253,11 +291,11 @@ export default async function handler(req, res) {
           music_url: String(fnArgs.music_url || "").slice(0, 300),
           voice_name: String(fnArgs.voice_name || body.voice_name || ""),
           design_preset: String(fnArgs.design_preset || body.design_preset || ""),
-          topic_override: String(fnArgs.topic || "").slice(0, 300),
+          topic_override: topicFinal,
           platforms: Array.isArray(fnArgs.platforms) && fnArgs.platforms.length ? fnArgs.platforms.join(",") : "youtube",
-          upload_mode: String(fnArgs.upload_mode || "preview_approve"),
-          privacy: fnArgs.upload_mode === "auto_upload" ? "public" : "unlisted",
-          dry_run: fnArgs.upload_mode === "preview_approve" ? "true" : "false",
+          upload_mode: String(fnArgs.upload_mode || body.upload_mode || "preview_approve"),
+          privacy: (fnArgs.upload_mode || body.upload_mode) === "auto_upload" ? String(body.privacy || "public") : "unlisted",
+          dry_run: (fnArgs.upload_mode || body.upload_mode) === "preview_approve" ? "true" : "false",
         };
         dispatchResult = await dispatchWorker(inputs);
         called.push({ name: fnName, args: fnArgs, result: dispatchResult });
@@ -274,7 +312,7 @@ export default async function handler(req, res) {
 
     let reply = String(choice.content || "").trim();
     if (!reply && called.length) {
-      const jobCall = called.find((c) => c.name === "create_video_job");
+      const jobCall = called.find((c) => c.name === "create_video_job" || c.name === "remix_video_job");
       if (jobCall) {
         if (dispatchResult?.ok) {
           reply = `Cloud render **GitHub Actions** par start ho gaya hai! (${jobCall.args.video_mode || body.video_mode}, mood: ${jobCall.args.mood || body.mood}).`;

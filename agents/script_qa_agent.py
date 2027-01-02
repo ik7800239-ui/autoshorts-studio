@@ -39,7 +39,7 @@ Return STRICT JSON only:
   "caption_ig_fb": "Punchy IG/FB Reels caption with 5 relevant hashtags",
   "caption_tiktok": "Short TikTok caption with 4 viral tech hashtags",
   "thumbnail_headline": "2-4 WORD BIG COVER TEXT",
-  "refined_voice_script": "Improved 65-95 word spoken script keeping natural emotion tags like [excited], [chuckles], [pause], [whisper] — do not strip tags!"
+  "refined_voice_script": "Improved 65-95 word natural spoken script in the exact Target Language (NO square-bracket tags like [excited] or [whisper]! Use natural commas, dashes, ellipses, and exclamation marks.)"
 }}"""
 
     try:

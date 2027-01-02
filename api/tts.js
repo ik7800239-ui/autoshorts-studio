@@ -39,10 +39,10 @@ export default async function handler(req, res) {
 
   try {
     const body = await readBody(req);
-    // Remove markdown noise while keeping natural inline vocal cues like [laughs]/[sighs]/[whisper]/[pause]
+    // Strip markdown noise AND square-bracket tags ([excited], [whisper], etc.) so Gemini TTS never speaks tag words aloud!
     const cleanText = String(body.text || "")
       .replace(/\*\*|__|`|#+\s*/g, "")
-      .replace(/\[([^\]]{25,})\]/g, "$1")
+      .replace(/\[[^\]]{1,32}\]/g, " ")
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, 1400);

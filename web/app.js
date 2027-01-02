@@ -137,6 +137,7 @@
     skills: "Skills & Plugins",
     schedules: "Schedules",
     library: "Library",
+    settings: "Settings",
   };
 
   const DESIGN_CATALOG = [
@@ -352,16 +353,80 @@
     return "";
   }
 
+  let allVideos = [];
+  let activeThreadId = "";
+  let chatThreads = [];
+  let activeRemixRef = "";
+  let devUnlocked = false;
+  const settingsKey = (uid = activeUid()) => `as_v10_settings_${uid}`;
+  const threadsKey = (uid = activeUid()) => `as_v10_threads_${uid}`;
   const skillsKey = (uid = activeUid()) => `as_v9_skills_${uid}`;
   const pluginsKey = (uid = activeUid()) => `as_v9_plugins_${uid}`;
   const mcpKey = (uid = activeUid()) => `as_v9_mcp_${uid}`;
+
+  const defaultSettings = () => ({
+    lang: "hi",
+    upload_mode: "preview_approve",
+    privacy: "public",
+    brand_handle: "@AutoShortsAI",
+    extra_hashtags: "",
+    ai_metadata: true,
+    ai_disclosure: false,
+    clean_voice: true,
+  });
+
+  function setSyncStatus(state, msg = "") {
+    const b = $("syncStatusBadge");
+    const d = $("syncDiagText");
+    if (b) {
+      b.textContent = state;
+      b.className = state === "Synced" ? "pill-ok" : state.startsWith("Err") ? "pill-warn" : "pill-idle";
+      if (msg) b.title = msg;
+    }
+    if (d && msg) d.textContent = msg;
+  }
+
+  function fbWrite(path, val) {
+    if (!fbDb || !currentUser?.uid || currentUser.uid === "owner-local") return;
+    setSyncStatus("Syncing…");
+    fbDb.ref(`autoshorts_users/${currentUser.uid}/${path}`).set(val)
+      .then(() => setSyncStatus("Synced", `Synced to jarvis-8381b (${currentUser.sub}) at ${new Date().toLocaleTimeString()}`))
+      .catch((err) => setSyncStatus("Err", `Firebase sync failed (${err.code || err.message}). Publish RTDB rules for autoshorts_users/$uid.`));
+  }
+
+  function loadSettings() {
+    if (!currentUser?.uid) return defaultSettings();
+    try { return { ...defaultSettings(), ...(JSON.parse(localStorage.getItem(settingsKey()) || "null") || {}) }; }
+    catch { return defaultSettings(); }
+  }
+  function saveSettings(s) {
+    if (!currentUser?.uid) return;
+    const clean = { ...defaultSettings(), ...s };
+    localStorage.setItem(settingsKey(), JSON.stringify(clean));
+    fbWrite("settings", clean);
+  }
+  function loadThreads() {
+    if (!currentUser?.uid) return [];
+    try { const d = JSON.parse(localStorage.getItem(threadsKey()) || "[]"); return Array.isArray(d) ? d.slice(0, 20) : []; }
+    catch { return []; }
+  }
+  function saveThreads() {
+    if (!currentUser?.uid) return;
+    const trimmed = chatThreads.slice(0, 20);
+    localStorage.setItem(threadsKey(), JSON.stringify(trimmed));
+    fbWrite("threads", trimmed);
+  }
 
   function loadSkills() {
     if (!currentUser?.uid) return [];
     try { const d = JSON.parse(localStorage.getItem(skillsKey()) || "[]"); return Array.isArray(d) ? d : []; }
     catch { return []; }
   }
-  function saveSkills(list) { if (currentUser?.uid) localStorage.setItem(skillsKey(), JSON.stringify(list)); }
+  function saveSkills(list) {
+    if (!currentUser?.uid) return;
+    localStorage.setItem(skillsKey(), JSON.stringify(list));
+    fbWrite("skills", list);
+  }
   function loadPlugins() {
     if (!currentUser?.uid) return DEFAULT_PLUGINS.map((p) => ({ ...p }));
     try {
@@ -370,7 +435,11 @@
     } catch {}
     return DEFAULT_PLUGINS.map((p) => ({ ...p }));
   }
-  function savePlugins(list) { if (currentUser?.uid) localStorage.setItem(pluginsKey(), JSON.stringify(list)); }
+  function savePlugins(list) {
+    if (!currentUser?.uid) return;
+    localStorage.setItem(pluginsKey(), JSON.stringify(list));
+    fbWrite("plugins", list);
+  }
   function loadMcp() {
     if (!currentUser?.uid) return [];
     try { const d = JSON.parse(localStorage.getItem(mcpKey()) || "[]"); return Array.isArray(d) ? d : []; }
@@ -382,20 +451,29 @@
     stopRunPoller();
     Object.keys(platTokens).forEach((k) => { platTokens[k] = ""; });
     chatHistory = [];
+    chatThreads = [];
+    activeThreadId = "";
     latestVideo = null;
+    allVideos = [];
     activeDesignPreset = "";
+    activeRemixRef = "";
+    devUnlocked = false;
+    $("devSecretContent")?.classList.add("hidden");
+    $("devUnlockForm")?.classList.remove("hidden");
     $("activeDesignBar")?.classList.add("hidden");
-    ["messagesList", "agentsGrid", "savedProvidersList", "platformsGrid", "mcpSavedList", "skillsList", "pluginsGrid", "channelRulesList", "schedulesList", "libraryGrid"].forEach((id) => {
+    $("activeRemixBar")?.classList.add("hidden");
+    ["messagesList", "agentsGrid", "savedProvidersList", "platformsGrid", "mcpSavedList", "skillsList", "pluginsGrid", "channelRulesList", "schedulesList", "libraryGrid", "recentChatsList", "recentRunsList"].forEach((id) => {
       const el = $(id);
       if (el) el.innerHTML = "";
     });
-    ["cpName", "cpModel", "cpBaseUrl", "cpKey", "cpStatus", "platGlobalStatus", "mcpName", "mcpUrl", "mcpToken", "mcpStatus", "skillStatus"].forEach((id) => {
+    ["cpName", "cpModel", "cpBaseUrl", "cpKey", "cpStatus", "platGlobalStatus", "mcpName", "mcpUrl", "mcpToken", "mcpStatus", "skillStatus", "devPassInput", "devUnlockError"].forEach((id) => {
       const el = $(id);
       if (!el) return;
       if ("value" in el) el.value = "";
       else el.textContent = "";
     });
     $("welcomeHero")?.classList.remove("hidden");
+    setSyncStatus("Local");
   }
 
   const defaultState = () => ({
@@ -425,9 +503,7 @@
       schedules: st.schedules || [],
     };
     localStorage.setItem(stateKey(), JSON.stringify(clean));
-    if (fbDb && currentUser.uid !== "owner-local") {
-      fbDb.ref(`autoshorts_users/${currentUser.uid}/state`).set(clean).catch(() => {});
-    }
+    fbWrite("state", clean);
   }
   function loadChatHistory() {
     if (!currentUser?.uid) return [];
@@ -440,8 +516,37 @@
     if (!currentUser?.uid) return;
     const trimmed = chatHistory.slice(-30);
     localStorage.setItem(chatKey(), JSON.stringify(trimmed));
-    if (fbDb && currentUser.uid !== "owner-local") {
-      fbDb.ref(`autoshorts_users/${currentUser.uid}/chat`).set(trimmed).catch(() => {});
+    fbWrite("chat", trimmed);
+    if (trimmed.length) {
+      if (!activeThreadId) activeThreadId = `th-${Date.now()}`;
+      const firstUser = trimmed.find((m) => m.role === "user")?.content || "Chat session";
+      const entry = { id: activeThreadId, title: firstUser.slice(0, 42), updated_at: Date.now(), messages: trimmed };
+      chatThreads = [entry, ...chatThreads.filter((t) => t.id !== activeThreadId)].slice(0, 20);
+      saveThreads();
+      renderRecentChats();
+    }
+  }
+
+  async function pullFirebaseUserState(user) {
+    setSyncStatus("Syncing…");
+    try {
+      const [stateSnap, chatSnap, thrSnap, skSnap, plSnap, setSnap] = await Promise.all([
+        fbDb.ref(`autoshorts_users/${user.uid}/state`).once("value"),
+        fbDb.ref(`autoshorts_users/${user.uid}/chat`).once("value"),
+        fbDb.ref(`autoshorts_users/${user.uid}/threads`).once("value"),
+        fbDb.ref(`autoshorts_users/${user.uid}/skills`).once("value"),
+        fbDb.ref(`autoshorts_users/${user.uid}/plugins`).once("value"),
+        fbDb.ref(`autoshorts_users/${user.uid}/settings`).once("value"),
+      ]);
+      if (stateSnap.val()) localStorage.setItem(stateKey(user.uid), JSON.stringify(stateSnap.val()));
+      if (Array.isArray(chatSnap.val())) localStorage.setItem(chatKey(user.uid), JSON.stringify(chatSnap.val()));
+      if (Array.isArray(thrSnap.val())) localStorage.setItem(threadsKey(user.uid), JSON.stringify(thrSnap.val()));
+      if (Array.isArray(skSnap.val())) localStorage.setItem(skillsKey(user.uid), JSON.stringify(skSnap.val()));
+      if (Array.isArray(plSnap.val())) localStorage.setItem(pluginsKey(user.uid), JSON.stringify(plSnap.val()));
+      if (setSnap.val()) localStorage.setItem(settingsKey(user.uid), JSON.stringify(setSnap.val()));
+      setSyncStatus("Synced", `Synced for ${user.email || user.uid}`);
+    } catch (err) {
+      setSyncStatus("Err", `Firebase read failed (${err.code || err.message}). Check RTDB Rules.`);
     }
   }
 
@@ -460,14 +565,7 @@
               sub: user.email || "Firebase Auth",
               photo: user.photoURL || "",
             };
-            try {
-              const [stateSnap, chatSnap] = await Promise.all([
-                fbDb.ref(`autoshorts_users/${user.uid}/state`).once("value"),
-                fbDb.ref(`autoshorts_users/${user.uid}/chat`).once("value"),
-              ]);
-              if (stateSnap.val()) localStorage.setItem(stateKey(user.uid), JSON.stringify(stateSnap.val()));
-              if (Array.isArray(chatSnap.val())) localStorage.setItem(chatKey(user.uid), JSON.stringify(chatSnap.val()));
-            } catch {}
+            await pullFirebaseUserState(user);
             showApp();
           } else if (sessionStorage.getItem(SESSION_KEY) === "1") {
             currentUser = { uid: "owner-local", name: "Studio Owner", sub: "Passcode session (local only)", photo: "" };
@@ -507,6 +605,7 @@
     $("oauthOriginBox").value = location.origin;
 
     await loadLatestVideo();
+    applySettingsToUI();
     renderAgents();
     renderDesigns();
     renderProviderBrands();
@@ -521,7 +620,10 @@
     renderChannelRules();
     renderSchedules();
     renderLibrary();
+    chatThreads = loadThreads();
     chatHistory = loadChatHistory();
+    activeThreadId = chatThreads[0]?.id || "";
+    renderRecentChats();
     $("messagesList").innerHTML = "";
     if (chatHistory.length) {
       chatHistory.forEach((m) => appendMsg(m.role, m.content, m.tools || [], null));
@@ -529,6 +631,71 @@
       $("welcomeHero").classList.remove("hidden");
     }
     searchCatalog("", false);
+    refreshRecentRuns();
+  }
+
+  function applySettingsToUI() {
+    const s = loadSettings();
+    if ($("chatLang")) $("chatLang").value = s.lang || "hi";
+    if ($("setLang")) $("setLang").value = s.lang || "hi";
+    if ($("setUploadMode")) $("setUploadMode").value = s.upload_mode || "preview_approve";
+    if ($("setPrivacy")) $("setPrivacy").value = s.privacy || "public";
+    if ($("setBrandHandle")) $("setBrandHandle").value = s.brand_handle || "@AutoShortsAI";
+    if ($("setExtraTags")) $("setExtraTags").value = s.extra_hashtags || "";
+    if ($("setAiMeta")) $("setAiMeta").checked = s.ai_metadata !== false;
+    if ($("setAiDisclosure")) $("setAiDisclosure").checked = Boolean(s.ai_disclosure);
+    if ($("setCleanVoice")) $("setCleanVoice").checked = s.clean_voice !== false;
+  }
+
+  function renderRecentChats() {
+    const box = $("recentChatsList");
+    if (!box) return;
+    if (!chatThreads.length) {
+      box.innerHTML = `<div style="padding:4px 14px;font-size:11.5px;color:var(--muted)">No saved chats yet</div>`;
+      return;
+    }
+    box.innerHTML = chatThreads.slice(0, 12).map((t) =>
+      `<button type="button" class="chat-thread-btn ${t.id === activeThreadId ? "active" : ""}" data-tid="${esc(t.id)}">${esc(t.title || "Chat")}</button>`
+    ).join("");
+    box.querySelectorAll("[data-tid]").forEach((b) => b.addEventListener("click", () => {
+      const th = chatThreads.find((x) => x.id === b.dataset.tid);
+      if (!th) return;
+      activeThreadId = th.id;
+      chatHistory = Array.isArray(th.messages) ? [...th.messages] : [];
+      localStorage.setItem(chatKey(), JSON.stringify(chatHistory));
+      $("messagesList").innerHTML = "";
+      if (chatHistory.length) chatHistory.forEach((m) => appendMsg(m.role, m.content, m.tools || [], null));
+      else $("welcomeHero").classList.remove("hidden");
+      renderRecentChats();
+      switchPane("chat");
+    }));
+  }
+
+  async function refreshRecentRuns() {
+    const box = $("recentRunsList");
+    if (!box) return;
+    const idToken = await getFirebaseIdToken();
+    if (!idToken) { box.innerHTML = `<p class="item-desc">Google/Email sign-in required for live GitHub Actions status.</p>`; return; }
+    try {
+      const r = await fetch(`${API_BASE}/api/jobs?action=runs`, { headers: { Authorization: `Bearer ${idToken}` } });
+      const d = await r.json();
+      if (!r.ok || !d.ok || !Array.isArray(d.runs) || !d.runs.length) {
+        box.innerHTML = `<p class="item-desc">${esc(d.reason || d.error || "No cloud runs found yet.")}</p>`;
+        return;
+      }
+      box.innerHTML = d.runs.map((run) => `
+        <div class="saved-prov-row ${run.status === "in_progress" ? "active" : ""}">
+          <div class="saved-prov-meta">
+            <div>
+              <strong>${esc(run.name || "Cloud Pipeline")} · <span class="${run.conclusion === "success" ? "pill-ok" : (run.status === "completed" ? "pill-warn" : "pill-idle")}">${esc(run.conclusion || run.status)}</span></strong>
+              <span>${Number(run.progress_pct || 0)}% · ${esc(run.current_step || "")}</span>
+            </div>
+          </div>
+          <a class="btn-tonal" href="${esc(run.html_url || ACTIONS_URL)}" target="_blank" rel="noopener">View ↗</a>
+        </div>`).join("");
+    } catch (e) {
+      box.innerHTML = `<p class="item-desc">Status error: ${esc(e.message)}</p>`;
+    }
   }
 
   function switchPane(name) {
@@ -544,7 +711,8 @@
       const r = await fetch("data/pipeline_state.json", { cache: "no-store" });
       if (r.ok) {
         const d = await r.json();
-        latestVideo = d.videos?.[0] || null;
+        allVideos = Array.isArray(d.videos) ? d.videos : [];
+        latestVideo = allVideos[0] || null;
       }
     } catch {}
   }
@@ -871,19 +1039,36 @@
     }));
   }
 
+  function setRemixReference(label) {
+    activeRemixRef = String(label || "").trim();
+    if ($("activeRemixBar") && $("activeRemixText")) {
+      $("activeRemixText").textContent = `Remix: ${activeRemixRef.slice(0, 42)}`;
+      $("activeRemixBar").classList.remove("hidden");
+    }
+    switchPane("chat");
+    if ($("chatInput")) {
+      $("chatInput").placeholder = "Naya topic likho — is video ka style rakh kar naya Short bana denge…";
+      $("chatInput").focus();
+    }
+  }
+
   function renderLibrary() {
-    const v = latestVideo;
-    if (!v) {
+    const vids = allVideos.length ? allVideos : (latestVideo ? [latestVideo] : []);
+    if (!vids.length) {
       $("libraryGrid").innerHTML = `<div class="item-card"><p class="item-desc">No rendered Shorts loaded yet.</p></div>`;
       return;
     }
-    $("libraryGrid").innerHTML = `
+    $("libraryGrid").innerHTML = vids.map((v, idx) => `
       <div class="item-card">
-        <div class="item-head"><span class="item-title">${esc(v.title || "Latest Short")}</span><span class="pill-ok">1080×1920</span></div>
+        <div class="item-head"><span class="item-title">${esc(v.title || "Short " + (idx + 1))}</span><span class="pill-ok">${esc(v.lang || "hi")} · 1080×1920</span></div>
         <video controls playsinline preload="metadata" poster="${esc(v.poster_web_path || "media/latest_poster.jpg")}" src="${esc(v.video_web_path || "media/latest_short.mp4")}" style="width:100%;max-height:360px;border-radius:12px;background:#000"></video>
         <p class="item-desc">${esc(v.voice_engine || "gemini-3.8-flash-tts")} · ${Number(v.duration || 0).toFixed(1)}s</p>
-        <a class="btn-tonal" href="${esc(v.video_web_path || "media/latest_short.mp4")}" download>Download MP4</a>
-      </div>`;
+        <div class="auth-btn-row">
+          <a class="btn-tonal" href="${esc(v.video_web_path || "media/latest_short.mp4")}" download>Download MP4</a>
+          <button type="button" class="btn-outline remix-vid-btn" data-ref="${esc(v.title || v.repo || v.job_id || "Preview Short")}">Remix / Change Topic</button>
+        </div>
+      </div>`).join("");
+    $("libraryGrid").querySelectorAll(".remix-vid-btn").forEach((b) => b.addEventListener("click", () => setRemixReference(b.dataset.ref)));
   }
 
   function renderMcpPresets() {
@@ -1073,6 +1258,7 @@
             <div class="vc-actions">
               <a class="btn-tonal" href="${esc(video.video_web_path || "media/latest_short.mp4")}" download>Download MP4</a>
               <button type="button" class="btn-primary approve-btn">Approve &amp; Upload</button>
+              <button type="button" class="btn-outline remix-inline-btn" data-ref="${esc(video.title || video.repo || "Preview Short")}">Remix Topic</button>
               <button type="button" class="btn-outline sheet-btn">Safe area</button>
             </div>
           </div>
@@ -1134,6 +1320,7 @@
       $("cpKey")?.focus();
     }));
     row.querySelectorAll(".sheet-btn").forEach((b) => b.addEventListener("click", () => $("sheetModal").classList.remove("hidden")));
+    row.querySelectorAll(".remix-inline-btn").forEach((b) => b.addEventListener("click", () => setRemixReference(b.dataset.ref)));
     row.querySelectorAll(".approve-btn").forEach((b) => b.addEventListener("click", () => {
       if (!platTokens.youtube) {
         switchPane("platforms");
@@ -1197,16 +1384,19 @@
             api_key: activeProv.api_key,
           },
           history: chatHistory.slice(-8, -1),
+          lang: $("chatLang")?.value || loadSettings().lang || "hi",
           video_mode: $("chatVideoMode").value,
           mood: $("chatMood").value,
           music_style: $("chatMusic")?.value || "lofi_pulse",
           voice_name: $("chatVoice")?.value || "",
           design_preset: activeDesignPreset,
+          upload_mode: loadSettings().upload_mode || "preview_approve",
+          privacy: loadSettings().privacy || "public",
           channel_rules: curState.channel_rules || [],
           skills: loadSkills().filter((s) => s.active !== false).slice(0, 6).map((s) => ({ name: s.name, content: s.content })),
           plugins: loadPlugins().filter((p) => p.enabled).map((p) => p.name),
           mcp_servers: loadMcp().map((m) => ({ name: m.name, tools_count: m.tools_count || 0 })),
-          state_summary: summary,
+          state_summary: `${summary} Default lang=${loadSettings().lang}. ${activeRemixRef ? `Active remix reference="${activeRemixRef}".` : ""}`,
         }),
       });
       const d = await r.json();
@@ -1272,7 +1462,7 @@
           }
         } else if (c.name === "show_latest_video") {
           showVid = latestVideo;
-        } else if (c.name === "create_video_job") {
+        } else if (c.name === "create_video_job" || c.name === "remix_video_job") {
           const ok = Boolean(c.result?.ok);
           const url = d.actions_url || ACTIONS_URL;
           const pgId = `pg-${Date.now()}`;
@@ -1403,6 +1593,71 @@
       activeDesignPreset = "";
       $("activeDesignBar")?.classList.add("hidden");
     });
+    $("clearRemixBtn")?.addEventListener("click", () => {
+      activeRemixRef = "";
+      $("activeRemixBar")?.classList.add("hidden");
+    });
+    $("chatSkillBtn")?.addEventListener("click", () => $("skillFileInput")?.click());
+    $("uploadSkillBtn")?.addEventListener("click", () => $("skillFileInput")?.click());
+    $("refreshRunsBtn")?.addEventListener("click", () => refreshRecentRuns());
+
+    $("devUnlockForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const d = await sha256Hex($("devPassInput").value.trim());
+      if (d === PASS_SHA256) {
+        devUnlocked = true;
+        $("devPassInput").value = "";
+        $("devUnlockError").textContent = "";
+        $("devUnlockForm").classList.add("hidden");
+        $("devSecretContent").classList.remove("hidden");
+      } else {
+        $("devUnlockError").textContent = "Wrong developer passcode.";
+      }
+    });
+
+    $("settingsForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const next = {
+        lang: $("setLang").value,
+        upload_mode: $("setUploadMode").value,
+        privacy: $("setPrivacy").value,
+        brand_handle: $("setBrandHandle").value.trim() || "@AutoShortsAI",
+        extra_hashtags: $("setExtraTags").value.trim(),
+        ai_metadata: $("setAiMeta").checked,
+        ai_disclosure: $("setAiDisclosure").checked,
+        clean_voice: $("setCleanVoice").checked,
+      };
+      saveSettings(next);
+      if ($("chatLang")) $("chatLang").value = next.lang;
+      $("settingsStatus").textContent = "Settings saved & synced!";
+      setTimeout(() => { if ($("settingsStatus")) $("settingsStatus").textContent = ""; }, 2000);
+    });
+
+    $("forceSyncBtn")?.addEventListener("click", async () => {
+      if (fbAuth?.currentUser) {
+        await pullFirebaseUserState(fbAuth.currentUser);
+        applySettingsToUI();
+        renderSkills(); renderPlugins(); renderChannelRules(); renderSchedules();
+        $("settingsStatus").textContent = "Firebase synced!";
+      } else {
+        $("settingsStatus").textContent = "Google/Email login required for Firebase sync.";
+      }
+    });
+
+    $("exportDataBtn")?.addEventListener("click", () => {
+      const bundle = {
+        uid: currentUser?.uid,
+        state: loadState(),
+        settings: loadSettings(),
+        skills: loadSkills(),
+        plugins: loadPlugins(),
+        threads: loadThreads(),
+      };
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" }));
+      a.download = `autoshorts-workspace-${currentUser?.uid || "local"}.json`;
+      a.click();
+    });
     document.querySelectorAll("#designFilterRow .filter-pill").forEach((b) => {
       b.addEventListener("click", () => {
         designFilter = b.dataset.cat || "all";
@@ -1412,10 +1667,12 @@
     });
 
     $("newChatBtn").addEventListener("click", () => {
+      activeThreadId = `th-${Date.now()}`;
       chatHistory = [];
-      saveChatHistory();
+      localStorage.setItem(chatKey(), "[]");
       $("messagesList").innerHTML = "";
       $("welcomeHero").classList.remove("hidden");
+      renderRecentChats();
       switchPane("chat");
     });
     document.querySelectorAll(".suggest-card").forEach((c) => c.addEventListener("click", () => handleChat(c.dataset.cmd)));

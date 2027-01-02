@@ -61,12 +61,13 @@ def _synth_gemini(
     voice_name: str | None = None,
     video_mode: str = "motion_cards",
     mood: str = "cinematic_dark",
+    clean_voice: bool = True,
 ) -> dict[str, Any]:
-    # Pass ONLY the exact script text (never prose meta-instructions, which Gemini TTS can read aloud!).
-    # Inline vocal tags like [chuckles], [laughs], [sad], [whisper], [pause] are performed directly by the model.
+    # Strip [excited]/[whisper]/[pause] bracket tags by default so Gemini TTS never speaks tag words aloud.
+    spoken = _strip_tags_for_fallback(str(text)) if clean_voice else str(text).strip()
     chosen_voice = voice_name or VOICE_PRESETS.get(lang, VOICE_PRESETS["en"])["gemini"]
     payload = {
-        "contents": [{"parts": [{"text": str(text).strip()}]}],
+        "contents": [{"parts": [{"text": spoken}]}],
         "generationConfig": {
             "responseModalities": ["AUDIO"],
             "speechConfig": {
@@ -103,6 +104,7 @@ def synthesize_voice(
     voice_name: str | None = None,
     video_mode: str = "motion_cards",
     mood: str = "cinematic_dark",
+    clean_voice: bool = True,
     prefer_edge: bool = False,
 ) -> dict[str, Any]:
     """Generate normalized 44.1kHz mono WAV + metadata with graceful failover."""
@@ -113,7 +115,7 @@ def synthesize_voice(
     meta: dict[str, Any] = {}
     if not prefer_edge:
         try:
-            meta = _synth_gemini(script, lang, tmp_raw, voice_name=voice_name, video_mode=video_mode, mood=mood)
+            meta = _synth_gemini(script, lang, tmp_raw, voice_name=voice_name, video_mode=video_mode, mood=mood, clean_voice=clean_voice)
             dur = _normalize_to_wav(tmp_raw, out_wav)
             tmp_raw.unlink(missing_ok=True)
             meta.update({"duration": round(dur, 3), "path": str(out_wav), "emotional": True})

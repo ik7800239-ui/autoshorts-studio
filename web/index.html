@@ -116,6 +116,13 @@
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3V9Z"/></svg>
           <span>Library</span>
         </button>
+        <button type="button" class="sb-item" data-pane="settings">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings</span>
+        </button>
+
+        <div class="sb-section-label">Recent Chats</div>
+        <div id="recentChatsList" class="recent-chats"></div>
       </div>
 
       <div id="sidebarGiftSlot" class="sb-gift"></div>
@@ -154,6 +161,7 @@
           <button type="button" id="themeToggleBtn" class="icon-btn" title="Switch light/dark theme" aria-label="Switch theme">
             <svg id="themeIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           </button>
+          <span id="syncStatusBadge" class="pill-idle" title="Firebase Realtime Sync Status">Local</span>
         </div>
       </header>
 
@@ -191,9 +199,19 @@
               <span id="activeDesignText">Design</span>
               <button type="button" id="clearDesignBtn" aria-label="Clear design">×</button>
             </div>
+            <div id="activeRemixBar" class="design-chip hidden">
+              <span id="activeRemixText">Remix</span>
+              <button type="button" id="clearRemixBtn" aria-label="Clear remix">×</button>
+            </div>
             <input id="chatInput" type="text" placeholder="Ask AutoShorts to create a video, change schedule, or switch provider…" autocomplete="off" />
             <div class="composer-bottom">
               <div class="composer-pills">
+                <button type="button" id="chatSkillBtn" class="pill-btn" title="Upload Skill (.md, .txt, .json)">+ Skill</button>
+                <select id="chatLang" aria-label="Video language">
+                  <option value="hi" selected>Hinglish / Hindi</option>
+                  <option value="en">English</option>
+                  <option value="auto">Alternating</option>
+                </select>
                 <select id="chatModelSelect" aria-label="Chat model">
                   <option value="">Model: Add API Key</option>
                 </select>
@@ -346,15 +364,22 @@
           <p id="platGlobalStatus" class="muted-mono" style="margin-top:14px"></p>
 
           <details id="devOauthFold" class="dev-fold">
-            <summary>Developer settings (App owner only)</summary>
+            <summary>Developer settings (Passcode locked)</summary>
             <div class="dev-fold-body">
-              <div class="origin-strip">
-                <span class="muted-mono">Authorized JS Origin:</span>
-                <input id="oauthOriginBox" type="text" readonly />
-                <button type="button" id="copyOriginBtn" class="btn-tonal">Copy</button>
+              <form id="devUnlockForm" class="passcode-form" style="margin-bottom:10px" autocomplete="off">
+                <input id="devPassInput" type="password" placeholder="Enter developer passcode to unlock…" autocomplete="off" required />
+                <button type="submit" class="btn-primary">Unlock</button>
+              </form>
+              <p id="devUnlockError" class="auth-msg" style="margin:0 0 8px" role="alert"></p>
+              <div id="devSecretContent" class="hidden">
+                <div class="origin-strip">
+                  <span class="muted-mono">Authorized JS Origin:</span>
+                  <input id="oauthOriginBox" type="text" readonly />
+                  <button type="button" id="copyOriginBtn" class="btn-tonal">Copy</button>
+                </div>
+                <p class="item-desc" style="margin:0 0 12px">Ek baar apna Client / App ID yahan ya <code>config.js</code> mein set kar do — uske baad sabhi users sirf <strong>Connect</strong> click karke apna account jod sakte hain.</p>
+                <div id="devPlatFields" class="form-grid"></div>
               </div>
-              <p class="item-desc" style="margin:0 0 12px">Ek baar apna Client / App ID yahan ya <code>config.js</code> mein set kar do — uske baad sabhi users sirf <strong>Connect</strong> click karke apna account jod sakte hain.</p>
-              <div id="devPlatFields" class="form-grid"></div>
             </div>
           </details>
         </div>
@@ -406,11 +431,11 @@
               <h3>Upload Custom Skill (Private to this Gmail)</h3>
               <span id="skillsCountBadge" class="pill-warn">0 uploaded</span>
             </div>
-            <label class="upload-drop" for="skillFileInput">
-              <input id="skillFileInput" type="file" accept=".md,.txt,.json" hidden />
-              <strong>+ Choose Skill File to Upload (.md, .txt, .json)</strong>
-              <span>Sirf upload option · Private per Gmail · Max 60 KB per file</span>
-            </label>
+            <input id="skillFileInput" type="file" accept=".md,.txt,.json" style="position:fixed;left:-9999px;opacity:0" />
+            <button type="button" id="uploadSkillBtn" class="upload-drop">
+              <strong>+ Click to Upload Skill File (.md, .txt, .json)</strong>
+              <span>Sirf upload option · Private per Gmail (Firebase synced) · Max 60 KB</span>
+            </button>
             <p id="skillStatus" class="muted-mono" style="margin:8px 0 0"></p>
             <div id="skillsList" class="saved-list" style="margin-top:14px"></div>
           </div>
@@ -529,8 +554,15 @@
       <section id="pane-library" class="pane page-pane">
         <div class="page-inner">
           <div class="page-head">
-            <h2>Video Library &amp; Cloud Setup</h2>
-            <p>Latest rendered Short, emotional voiceover, safe-area sheet, aur cloud worker checklist.</p>
+            <h2>Video Library &amp; Cloud Runs</h2>
+            <p>Saari rendered Shorts ki full history (har video unique path se saved), live GitHub Actions status, aur safe-area sheet.</p>
+          </div>
+          <div class="surface-card" style="margin-bottom:20px">
+            <div class="row-between" style="margin-bottom:10px">
+              <h3>Recent Cloud Renders (GitHub Actions)</h3>
+              <button type="button" id="refreshRunsBtn" class="btn-tonal">Refresh status</button>
+            </div>
+            <div id="recentRunsList" class="saved-list"><p class="item-desc">Sign in to view live GitHub Actions runs.</p></div>
           </div>
           <div id="libraryGrid" class="cards-grid"></div>
           <div class="surface-card" style="margin-top:20px">
@@ -543,6 +575,62 @@
               <code>GEMINI_API_KEYS ✓</code><code>GOOGLE_CLIENT_ID</code><code>GOOGLE_CLIENT_SECRET</code>
               <code>GOOGLE_REFRESH_TOKEN</code><code>GDRIVE_FOLDER_ID</code><code>R2_BUCKET</code>
               <code>META_APP_ID</code><code>TIKTOK_CLIENT_KEY</code><code>WORKER_BACKEND</code>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANE 7: SETTINGS (ALL CONTROLS + AI METADATA + SYNC STATUS) -->
+      <section id="pane-settings" class="pane page-pane">
+        <div class="page-inner">
+          <div class="page-head">
+            <h2>Studio Settings</h2>
+            <p>Language, AI Title/Description/Tags, privacy, clean TTS aur Firebase sync — sab ek jagah (har Gmail ke liye private).</p>
+          </div>
+          <div class="surface-card">
+            <h3>Video &amp; AI Metadata Defaults</h3>
+            <form id="settingsForm" class="form-grid">
+              <div class="field">
+                <label for="setLang">Default Language</label>
+                <select id="setLang"><option value="hi">Hinglish / Hindi (Default)</option><option value="en">English</option><option value="auto">Alternating</option></select>
+              </div>
+              <div class="field">
+                <label for="setUploadMode">Default Upload Mode</label>
+                <select id="setUploadMode">
+                  <option value="preview_approve">Preview → Approve → Upload</option>
+                  <option value="auto_upload">Direct Auto-Upload</option>
+                  <option value="scheduled_auto">Scheduled Auto</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="setPrivacy">YouTube Privacy</label>
+                <select id="setPrivacy"><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private">Private</option></select>
+              </div>
+              <div class="field">
+                <label for="setBrandHandle">Channel @Handle</label>
+                <input id="setBrandHandle" type="text" placeholder="@AutoShortsAI" />
+              </div>
+              <div class="field wide">
+                <label for="setExtraTags">Default Extra Hashtags (Title/Description ke saath auto-add)</label>
+                <input id="setExtraTags" type="text" placeholder="#shorts #hindishorts #ai" />
+              </div>
+              <div class="field wide checks-row">
+                <label><input id="setAiMeta" type="checkbox" checked /> AI-Generated Title, Description &amp; Tags</label>
+                <label><input id="setAiDisclosure" type="checkbox" /> AI Disclosure (#MadeWithAI / synthetic flag)</label>
+                <label><input id="setCleanVoice" type="checkbox" checked /> Clean TTS (strip bracket tags like [excited])</label>
+              </div>
+              <div class="field wide row-btns">
+                <button type="submit" class="btn-primary">Save settings</button>
+                <button type="button" id="forceSyncBtn" class="btn-tonal">Force Firebase Sync</button>
+                <span id="settingsStatus" class="muted-mono"></span>
+              </div>
+            </form>
+          </div>
+          <div class="surface-card" style="margin-top:20px">
+            <h3>Data &amp; Privacy</h3>
+            <p class="item-desc" id="syncDiagText">Firebase RTDB path isolated per Gmail (<code>autoshorts_users/$uid</code>). API keys stay strictly inside this browser profile.</p>
+            <div class="row-btns" style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+              <button type="button" id="exportDataBtn" class="btn-tonal">Export My Workspace JSON</button>
             </div>
           </div>
         </div>

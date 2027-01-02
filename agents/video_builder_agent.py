@@ -50,6 +50,7 @@ def build(
             voice_name=str(job.get("voice_name") or "").strip() or None,
             video_mode=str(job.get("video_mode") or "motion_cards"),
             mood=str(job.get("mood") or "cinematic_dark"),
+            clean_voice=bool(job.get("clean_voice", True)),
             prefer_edge=prefer_edge,
         )
     duration = float(voice_meta["duration"]) + 0.6
@@ -75,16 +76,18 @@ def build(
     if export_web_demo:
         media_dir = ROOT / "web" / "media"
         media_dir.mkdir(parents=True, exist_ok=True)
-        web_mp4 = media_dir / "latest_short.mp4"
-        web_jpg = media_dir / "latest_poster.jpg"
-        web_sheet = media_dir / "latest_sheet.jpg"
-        web_wav = media_dir / "latest_voice.wav"
-        shutil.copy2(out_mp4, web_mp4)
-        shutil.copy2(poster_jpg, web_jpg)
-        shutil.copy2(sheet_jpg, web_sheet)
-        shutil.copy2(voice_wav, web_wav)
-        job["video_web_path"] = "media/latest_short.mp4"
-        job["poster_web_path"] = "media/latest_poster.jpg"
+        # Keep permanent unique archive copy per job_id so old videos never disappear!
+        arch_mp4 = media_dir / f"{job_id}.mp4"
+        arch_jpg = media_dir / f"{job_id}.jpg"
+        shutil.copy2(out_mp4, arch_mp4)
+        shutil.copy2(poster_jpg, arch_jpg)
+        # Also keep latest_* aliases fresh for backward compatibility
+        shutil.copy2(out_mp4, media_dir / "latest_short.mp4")
+        shutil.copy2(poster_jpg, media_dir / "latest_poster.jpg")
+        shutil.copy2(sheet_jpg, media_dir / "latest_sheet.jpg")
+        shutil.copy2(voice_wav, media_dir / "latest_voice.wav")
+        job["video_web_path"] = f"media/{job_id}.mp4"
+        job["poster_web_path"] = f"media/{job_id}.jpg"
         job["audio_web_path"] = "media/latest_voice.wav"
         job["sheet_web_path"] = "media/latest_sheet.jpg"
 
