@@ -1,7 +1,51 @@
 {
-  "updated_at": "2027-01-02T11:25:59.285811+00:00",
+  "updated_at": "2027-01-02T12:37:14.174470+00:00",
   "pipeline_status": "AWAITING_APPROVAL",
   "videos": [
+    {
+      "job_id": "20270102_123640_hi_bangy",
+      "title": "Build AI Agents Instantly Without Coding! #shorts",
+      "lang": "hi",
+      "theme": "light_blueprint",
+      "status": "awaiting_approval",
+      "upload_mode": "preview_approve",
+      "platforms": {
+        "youtube": {
+          "ok": false,
+          "skipped": true,
+          "reason": "awaiting_approval / dry_run"
+        }
+      },
+      "repo": "bangy",
+      "stars": 0,
+      "url": "https://github.com/topics/ai-agents",
+      "emotion_mood": "Energetic & Excited",
+      "qa_report": {
+        "qa_passed": true,
+        "hook_score": 92,
+        "policy_notes": "Clean, original educational tech content",
+        "seo_title_yt": "Build AI Agents Instantly Without Coding! #shorts",
+        "caption_ig_fb": "Want to build your own AI agent without writing complex code? Check out Bangy on GitHub! It's fully AI-powered and ridiculously easy to set up. Save this reel so you don't forget it later! \n\n#AIAgents #GitHubTrending #TechReels #CodingLife #ArtificialIntelligence",
+        "caption_tiktok": "Build AI agents instantly without coding! 🚀 #bangy #aiagents #coding #techtrends",
+        "thumbnail_headline": "BUILD AI AGENTS",
+        "refined_voice_script": "[excited] Bhai, agar khud ka AI agent banana hai na, bina heavy coding ke, toh yeh tool bilkul miss mat karo! [pause] Bangy naam hai iska, GitHub pe available hai aur completely AI-powered hai. [chuckles] Matlab code likhne ka jhanjhat hi khatam! Bas clone karo aur chalao. [whisper] Jaldi se yeh video save kar lo, warna baad mein pakka bhool jaoge!",
+        "model_used": "gemini-3.5-flash-lite",
+        "flagged_terms": []
+      },
+      "voice_engine": "gemini-3.8-flash-tts",
+      "duration": 43.72,
+      "voice_script": "[excited] Bhai, agar khud ka AI agent banana hai na, bina heavy coding ke, toh yeh tool bilkul miss mat karo! [pause] Bangy naam hai iska, GitHub pe available hai aur completely AI-powered hai. [chuckles] Matlab code likhne ka jhanjhat hi khatam! Bas clone karo aur chalao. [whisper] Jaldi se yeh video save kar lo, warna baad mein pakka bhool jaoge!",
+      "created_at": "2027-01-02T12:36:40.731964+00:00",
+      "video_web_path": "media/latest_short.mp4",
+      "poster_web_path": "media/latest_poster.jpg",
+      "audio_web_path": "media/latest_voice.wav",
+      "youtube": {
+        "ok": false,
+        "skipped": true,
+        "reason": "awaiting_approval / dry_run"
+      },
+      "drive_url": ""
+    },
     {
       "job_id": "20270102_112528_hi_bangy",
       "title": "Build Apps Fast With This AI Tool! 🤖 #shorts",
