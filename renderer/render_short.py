@@ -10,6 +10,7 @@ Supports two rotating viral visual themes matching top creator formats:
 from __future__ import annotations
 
 import math
+import re
 import subprocess
 import wave
 from pathlib import Path
@@ -49,8 +50,17 @@ def _ease_out_back(x: float) -> float:
     return 1.0 + c3 * ((x - 1.0) ** 3) + c1 * ((x - 1.0) ** 2)
 
 
+_EMOJI_RE = re.compile(r"[\U00010000-\U0010ffff\u2600-\u27bf\ufe0f]+")
+
+
+def _clean_overlay_text(text: str) -> str:
+    """Strip color emoji codepoints unsupported by bitmap PIL fonts so boxes never render."""
+    cleaned = _EMOJI_RE.sub("", str(text or ""))
+    return " ".join(cleaned.split()).strip()
+
+
 def _wrap_text(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont, max_w: int) -> list[str]:
-    words = text.split()
+    words = _clean_overlay_text(text).split()
     lines: list[str] = []
     cur = ""
     for w in words:
@@ -583,7 +593,9 @@ def _draw_captions(draw: ImageDraw.ImageDraw, timed_words: list[dict[str, Any]],
 
     for i, c in enumerate(chunk):
         is_cur = (start + i == active_idx)
-        word = c["word"].upper()
+        word = _clean_overlay_text(c["word"]).upper()
+        if not word:
+            continue
         ww = widths[i]
         if is_cur:
             draw.rounded_rectangle((x - 14, y - 8, x + ww + 14, y + cap_size + 18), radius=16, fill=pal["cap_bg"])

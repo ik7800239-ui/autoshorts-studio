@@ -514,8 +514,11 @@ def run(
     out_path.write_text(json.dumps(job, indent=2, ensure_ascii=False), encoding="utf-8")
 
     if push_drive:
-        job["drive_job"] = drive_sync.upload_file(out_path, "jobs", mime_type="application/json")
-        out_path.write_text(json.dumps(job, indent=2, ensure_ascii=False), encoding="utf-8")
+        try:
+            job["drive_job"] = drive_sync.upload_file(out_path, "jobs", mime_type="application/json")
+            out_path.write_text(json.dumps(job, indent=2, ensure_ascii=False), encoding="utf-8")
+        except Exception as e:
+            job["drive_job"] = {"ok": False, "error": str(e)[:180]}
 
     history.append({
         "job_id": job_id,

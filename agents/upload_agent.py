@@ -26,60 +26,106 @@ from agents import drive_sync, r2_storage  # noqa: E402
 STATE_JSON = ROOT / "web" / "data" / "pipeline_state.json"
 
 
-def youtube_configured() -> bool:
+def youtube_configured(access_token: str = "") -> bool:
     return bool(
-        os.environ.get("GOOGLE_CLIENT_ID")
-        and os.environ.get("GOOGLE_CLIENT_SECRET")
-        and os.environ.get("GOOGLE_REFRESH_TOKEN")
+        access_token
+        or (
+            os.environ.get("GOOGLE_CLIENT_ID")
+            and os.environ.get("GOOGLE_CLIENT_SECRET")
+            and os.environ.get("GOOGLE_REFRESH_TOKEN")
+        )
     )
 
 
-def upload_to_youtube(mp4_path: Path, meta: dict[str, Any], privacy: str = "public") -> dict[str, Any]:
-    if not youtube_configured():
-        return {"ok": False, "skipped": True, "reason": "Missing GOOGLE_CLIENT_ID / SECRET / REFRESH_TOKEN."}
+def _fetch_user_worker_token(job_uid: str, platform: str = "youtube") -> str:
+    """Exchange opaque job_uid for a short-lived user access token stored in Vercel Vault."""
+    uid = str(job_uid or "").strip()
+    api_base = os.environ.get("VERCEL_API_BASE", "").strip().rstrip("/")
+    cron_secret = os.environ.get("VERCEL_CRON_SECRET", "").strip()
+    if not (uid and api_base and cron_secret):
+        return ""
+    try:
+        url = (
+            f"{api_base}/api/oauth?action=worker_token"
+            f"&uid={urllib.parse.quote(uid)}&platform={urllib.parse.quote(platform)}"
+        )
+        req = urllib.request.Request(url, headers={"Authorization": f"Bearer {cron_secret}"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            data = json.loads(r.read().decode("utf-8", errors="ignore"))
+        return str(data.get("access_token") or "") if data.get("ok") else ""
+    except Exception:
+        return ""
+
+
+def upload_to_youtube(
+    mp4_path: Path,
+    meta: dict[str, Any],
+    privacy: str = "public",
+    access_token: str = "",
+) -> dict[str, Any]:
+    if not youtube_configured(access_token):
+        return {"ok": False, "skipped": True, "reason": "Missing YouTube OAuth token or GOOGLE_REFRESH_TOKEN."}
 
     from google.auth.transport.requests import Request
     from google.oauth2.credentials import Credentials
     from googleapiclient.discovery import build
     from googleapiclient.http import MediaFileUpload
 
-    creds = Credentials(
-        token=None,
-        refresh_token=os.environ["GOOGLE_REFRESH_TOKEN"],
-        token_uri="https://oauth2.googleapis.com/token",
-        client_id=os.environ["GOOGLE_CLIENT_ID"],
-        client_secret=os.environ["GOOGLE_CLIENT_SECRET"],
-        scopes=["https://www.googleapis.com/auth/youtube.upload"],
-    )
-    creds.refresh(Request())
-    yt = build("youtube", "v3", credentials=creds, cache_discovery=False)
+    try:
+        if access_token:
+            creds = Credentials(token=access_token)
+        else:
+            creds = Credentials(
+                token=None,
+                refresh_token=os.environ["GOOGLE_REFRESH_TOKEN"],
+                token_uri="https://oauth2.googleapis.com/token",
+                client_id=os.environ["GOOGLE_CLIENT_ID"],
+                client_secret=os.environ["GOOGLE_CLIENT_SECRET"],
+                scopes=["https://www.googleapis.com/auth/youtube.upload"],
+            )
+            creds.refresh(Request())
+        yt = build("youtube", "v3", credentials=creds, cache_discovery=False)
 
-    title = str(meta.get("title") or "AI Short #shorts")[:95]
-    if "#shorts" not in title.lower():
-        title = (title[:87] + " #shorts").strip()
-    extra_tags = str(meta.get("extra_hashtags") or "").strip()
-    desc = str(meta.get("description") or "")
-    if extra_tags and extra_tags not in desc:
-        desc = f"{desc}\n\n{extra_tags}".strip()
-    if meta.get("ai_disclosure"):
-        desc = f"{desc}\n\n#MadeWithAI #AIGenerated".strip()
-    status_obj: dict[str, Any] = {"privacyStatus": privacy, "selfDeclaredMadeForKids": False}
-    if meta.get("ai_disclosure"):
-        status_obj["containsSyntheticMedia"] = True
-    body = {
-        "snippet": {
-            "title": title,
-            "description": desc[:4500],
-            "tags": list(meta.get("tags") or ["ai", "trending", "shorts"])[:15],
-            "categoryId": "28",
-            "defaultLanguage": "hi" if meta.get("lang") == "hi" else "en",
-        },
-        "status": status_obj,
-    }
-    media = MediaFileUpload(str(mp4_path), chunksize=-1, resumable=True, mimetype="video/mp4")
-    resp = yt.videos().insert(part="snippet,status", body=body, media_body=media).execute()
-    vid = resp.get("id", "")
-    return {"ok": True, "video_id": vid, "url": f"https://youtube.com/shorts/{vid}" if vid else "", "privacy": resp.get("status", {}).get("privacyStatus", privacy)}
+        title = str(meta.get("title") or "AI Short #shorts")[:95]
+        if "#shorts" not in title.lower():
+            title = (title[:87] + " #shorts").strip()
+        extra_tags = str(meta.get("extra_hashtags") or "").strip()
+        desc = str(meta.get("description") or "")
+        if extra_tags and extra_tags not in desc:
+            desc = f"{desc}\n\n{extra_tags}".strip()
+        if meta.get("ai_disclosure"):
+            desc = f"{desc}\n\n#MadeWithAI #AIGenerated".strip()
+        status_obj: dict[str, Any] = {"privacyStatus": privacy, "selfDeclaredMadeForKids": False}
+        if meta.get("ai_disclosure"):
+            status_obj["containsSyntheticMedia"] = True
+        body = {
+            "snippet": {
+                "title": title,
+                "description": desc[:4500],
+                "tags": list(meta.get("tags") or ["ai", "trending", "shorts"])[:15],
+                "categoryId": "28",
+                "defaultLanguage": "hi" if meta.get("lang") == "hi" else "en",
+            },
+            "status": status_obj,
+        }
+        media = MediaFileUpload(str(mp4_path), chunksize=-1, resumable=True, mimetype="video/mp4")
+        resp = yt.videos().insert(part="snippet,status", body=body, media_body=media).execute()
+        vid = resp.get("id", "")
+        return {
+            "ok": True,
+            "video_id": vid,
+            "url": f"https://youtube.com/shorts/{vid}" if vid else "",
+            "privacy": resp.get("status", {}).get("privacyStatus", privacy),
+        }
+    except Exception as e:
+        err_str = str(e)
+        if "youtubeSignupRequired" in err_str:
+            return {
+                "ok": False,
+                "error_code": "youtubeSignupRequired",
+                "reason": "Connected Google account does not have a YouTube channel yet — open youtube.com/create_channel once and reconnect.",
+            }
+        return {"ok": False, "reason": f"YouTube upload error: {err_str[:240]}"}
 
 
 def upload_to_instagram(public_mp4_url: str, caption: str) -> dict[str, Any]:
@@ -172,6 +218,7 @@ def main() -> int:
     ap.add_argument("--platforms", default="youtube")
     ap.add_argument("--upload-mode", choices=["preview_approve", "auto_upload", "scheduled_auto"], default="preview_approve")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--job-uid", default=os.environ.get("JOB_UID", ""))
     args = ap.parse_args()
 
     meta = json.loads(Path(args.meta).read_text(encoding="utf-8"))
@@ -197,7 +244,18 @@ def main() -> int:
         # Both auto_upload and scheduled_auto publish immediately when triggered on schedule
         for p in platforms:
             if p == "youtube":
-                results[p] = upload_to_youtube(mp4_path, meta, privacy=args.privacy)
+                if args.job_uid:
+                    user_tok = _fetch_user_worker_token(args.job_uid, "youtube")
+                    if user_tok:
+                        results[p] = upload_to_youtube(mp4_path, meta, privacy=args.privacy, access_token=user_tok)
+                    else:
+                        results[p] = {
+                            "ok": False,
+                            "skipped": True,
+                            "reason": "Offline user YouTube token unavailable — ensure Vercel OAuth Vault is configured or use Approve & Upload in browser.",
+                        }
+                else:
+                    results[p] = upload_to_youtube(mp4_path, meta, privacy=args.privacy)
             elif p == "instagram":
                 results[p] = upload_to_instagram(public_url, caption_social)
             elif p == "facebook":
@@ -208,7 +266,10 @@ def main() -> int:
 
     drive_up = meta.get("drive_video") or {}
     if status == "published" and drive_up.get("id"):
-        drive_sync.move_file(drive_up["id"], "uploaded")
+        try:
+            drive_sync.move_file(drive_up["id"], "uploaded")
+        except Exception:
+            pass
 
     entry = {
         "job_id": meta["job_id"],

@@ -391,9 +391,9 @@ def render_webgl_3d_video(
                         dr.rounded_rectangle((SAFE_SIDE, 74, W - SAFE_SIDE, 82), radius=4, fill=(45, 52, 68))
                         dr.rounded_rectangle((SAFE_SIDE, 74, SAFE_SIDE + max(12, int((W - 2 * SAFE_SIDE) * prog)), 82), radius=4, fill=acc)
 
-                        eyebrow = str(sc.get("eyebrow") or f"3D SCENE 0{sidx + 1} · {style_3d.upper()}")[:34]
+                        eyebrow = render_short._clean_overlay_text(str(sc.get("eyebrow") or f"3D SCENE 0{sidx + 1} · {style_3d.upper()}"))[:34]
                         dr.text((SAFE_SIDE, 132), eyebrow, font=fonts["mono_sm"], fill=acc)
-                        headline = str(sc.get("headline") or sc.get("title") or job.get("title", "")).split("#")[0].strip()
+                        headline = render_short._clean_overlay_text(str(sc.get("headline") or sc.get("title") or job.get("title", "")).split("#")[0])
                         if headline:
                             lines = render_short._wrap_text(dr, headline.upper(), fonts["big"], W - 2 * SAFE_SIDE)
                             hy = 196
@@ -401,7 +401,7 @@ def render_webgl_3d_video(
                                 dr.text((SAFE_SIDE + 3, hy + 4), ln, font=fonts["big"], fill=(0, 0, 0))
                                 dr.text((SAFE_SIDE, hy), ln, font=fonts["big"], fill=(252, 254, 255))
                                 hy += 82
-                        sub = str(sc.get("sub") or sc.get("highlight") or "").strip()
+                        sub = render_short._clean_overlay_text(str(sc.get("sub") or sc.get("highlight") or ""))
                         if sub:
                             dr.text((SAFE_SIDE, 372), sub[:52], font=fonts["sub"], fill=acc2)
 

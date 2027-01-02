@@ -476,9 +476,9 @@ def render_3d_video(
             dr.rounded_rectangle((SAFE_SIDE, 74, W - SAFE_SIDE, 82), radius=4, fill=(45, 52, 68))
             dr.rounded_rectangle((SAFE_SIDE, 74, SAFE_SIDE + max(12, int((W - 2 * SAFE_SIDE) * prog)), 82), radius=4, fill=acc)
 
-            eyebrow = str(sc.get("eyebrow") or f"3D SCENE 0{sidx + 1} · {style_3d.upper()}")[:34]
+            eyebrow = render_short._clean_overlay_text(str(sc.get("eyebrow") or f"3D SCENE 0{sidx + 1} · {style_3d.upper()}"))[:34]
             dr.text((SAFE_SIDE, 132), eyebrow, font=fonts["mono_sm"], fill=acc)
-            headline = str(sc.get("headline") or sc.get("title") or job.get("title", "")).split("#")[0].strip()
+            headline = render_short._clean_overlay_text(str(sc.get("headline") or sc.get("title") or job.get("title", "")).split("#")[0])
             if headline:
                 lines = render_short._wrap_text(dr, headline.upper(), fonts["big"], W - 2 * SAFE_SIDE)
                 hy = 196

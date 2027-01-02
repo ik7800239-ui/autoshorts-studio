@@ -103,8 +103,11 @@ def build(
         job["sheet_web_path"] = "media/latest_sheet.jpg"
 
     if push_drive:
-        job["drive_video"] = drive_sync.upload_file(out_mp4, "ready", mime_type="video/mp4")
-        job["drive_poster"] = drive_sync.upload_file(poster_jpg, "ready", mime_type="image/jpeg")
+        try:
+            job["drive_video"] = drive_sync.upload_file(out_mp4, "ready", mime_type="video/mp4")
+            job["drive_poster"] = drive_sync.upload_file(poster_jpg, "ready", mime_type="image/jpeg")
+        except Exception as e:
+            job["drive_video"] = {"ok": False, "error": str(e)[:180]}
 
     meta_out = ready_dir / f"{job_id}.meta.json"
     meta_out.write_text(json.dumps(job, indent=2, ensure_ascii=False), encoding="utf-8")

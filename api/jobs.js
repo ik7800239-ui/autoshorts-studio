@@ -89,6 +89,7 @@ export default async function handler(req, res) {
           upload_mode: String(inp.upload_mode || "preview_approve"),
           privacy: inp.upload_mode === "auto_upload" ? "public" : "unlisted",
           dry_run: inp.upload_mode === "preview_approve" ? "true" : "false",
+          job_uid: String(user.uid || ""),
         });
         return json(res, 200, {
           ok: Boolean(dispatched.ok),

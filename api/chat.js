@@ -343,6 +343,7 @@ export default async function handler(req, res) {
           upload_mode: String(fnArgs.upload_mode || body.upload_mode || "preview_approve"),
           privacy: (fnArgs.upload_mode || body.upload_mode) === "auto_upload" ? String(body.privacy || "public") : "unlisted",
           dry_run: (fnArgs.upload_mode || body.upload_mode) === "preview_approve" ? "true" : "false",
+          job_uid: String(user.uid || ""),
         };
         dispatchResult = await dispatchWorker(inputs);
         called.push({ name: fnName, args: fnArgs, result: dispatchResult });

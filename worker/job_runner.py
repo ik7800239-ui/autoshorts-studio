@@ -33,6 +33,7 @@ def main() -> int:
     ap.add_argument("--upload-mode", default=os.environ.get("JOB_UPLOAD_MODE", "preview_approve"))
     ap.add_argument("--privacy", default=os.environ.get("YOUTUBE_PRIVACY", "public"))
     ap.add_argument("--dry-run", action="store_true", default=os.environ.get("JOB_DRY_RUN", "") == "true")
+    ap.add_argument("--job-uid", default=os.environ.get("JOB_UID", ""))
     ap.add_argument("--no-drive", action="store_true")
     ap.add_argument("--export-web-demo", action="store_true")
     args = ap.parse_args()
@@ -64,6 +65,8 @@ def main() -> int:
     job["extra_hashtags"] = args.extra_hashtags
     job["clean_voice"] = str(args.clean_voice).lower() != "false"
     job["ai_disclosure"] = bool(args.ai_disclosure)
+    if args.job_uid:
+        job["job_uid"] = args.job_uid
     out_job.write_text(json.dumps(job, indent=2, ensure_ascii=False), encoding="utf-8")
     qa = script_qa_agent.run_qa(out_job)
     print(f"      QA passed={qa.get('qa_passed')} hook_score={qa.get('hook_score')}", flush=True)
@@ -84,7 +87,7 @@ def main() -> int:
         "--platforms", args.platforms,
         "--upload-mode", args.upload_mode,
         "--privacy", args.privacy,
-    ] + (["--dry-run"] if args.dry_run else [])
+    ] + (["--job-uid", args.job_uid] if args.job_uid else []) + (["--dry-run"] if args.dry_run else [])
     rc = upload_agent.main()
     print(json.dumps({"ok": rc == 0, "job_id": built["job_id"], "video_mode": args.video_mode, "video_path": built["video_path"]}), flush=True)
     return rc

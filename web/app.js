@@ -357,6 +357,8 @@
   let latestVideo = null;
   let chatHistory = [];
   const platTokens = { youtube: "", gdrive: "", instagram: "", facebook: "", tiktok: "" };
+  const platOffline = { youtube: false, gdrive: false, instagram: false, facebook: false, tiktok: false };
+  let oauthExchangeReady = false;
 
   function activeUid() {
     return currentUser?.uid || "anon";
@@ -504,6 +506,8 @@
   function wipeSessionUI() {
     stopRunPoller();
     Object.keys(platTokens).forEach((k) => { platTokens[k] = ""; });
+    Object.keys(platOffline).forEach((k) => { platOffline[k] = false; });
+    oauthExchangeReady = false;
     chatHistory = [];
     chatThreads = [];
     activeThreadId = "";
@@ -648,6 +652,30 @@
       : `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>`;
   }
 
+  async function loadOAuthStatus() {
+    if (!API_BASE) return;
+    try {
+      const mr = await fetch(`${API_BASE}/api/oauth?mode=platforms`);
+      if (mr.ok) {
+        const mj = await mr.json();
+        oauthExchangeReady = Boolean(mj.oauth_exchange_ready);
+      }
+      const idToken = await getFirebaseIdToken();
+      if (idToken) {
+        const sr = await fetch(`${API_BASE}/api/oauth?action=status`, {
+          headers: { Authorization: `Bearer ${idToken}` },
+        });
+        if (sr.ok) {
+          const sj = await sr.json();
+          oauthExchangeReady = oauthExchangeReady || Boolean(sj.oauth_exchange_ready);
+          if (sj.offline && typeof sj.offline === "object") {
+            Object.keys(platOffline).forEach((k) => { platOffline[k] = Boolean(sj.offline[k]); });
+          }
+        }
+      }
+    } catch {}
+  }
+
   async function showApp() {
     $("authGate").classList.add("hidden");
     $("studioApp").classList.remove("hidden");
@@ -658,7 +686,7 @@
       : esc((currentUser.name[0] || "A").toUpperCase());
     $("oauthOriginBox").value = location.origin;
 
-    await loadLatestVideo();
+    await Promise.all([loadLatestVideo(), loadOAuthStatus()]);
     applySettingsToUI();
     renderAgents();
     renderDesigns();
@@ -928,6 +956,33 @@
     });
   }
 
+  async function finishGoogleConnect(key, accessToken, offlineSaved = false) {
+    const st = $("platGlobalStatus");
+    platTokens[key] = accessToken;
+    if (offlineSaved) platOffline[key] = true;
+    const label = key === "youtube" ? "YouTube" : "Google Drive";
+    st.textContent = offlineSaved
+      ? `${label} connected · 24x7 Auto-Upload Vault saved ✓`
+      : `${label} connected · Ready for 1-click upload!`;
+    if (key === "gdrive" && accessToken.startsWith("ya29.")) {
+      try {
+        const q = encodeURIComponent("name='AutoShorts-Studio' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+        const lr = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)&pageSize=1`, { headers: { Authorization: `Bearer ${accessToken}` } });
+        let fid = (await lr.json()).files?.[0]?.id;
+        if (!fid) {
+          const cr = await fetch("https://www.googleapis.com/drive/v3/files?fields=id", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ name: "AutoShorts-Studio", mimeType: "application/vnd.google-apps.folder" }),
+          });
+          fid = (await cr.json()).id;
+        }
+        if (fid) st.textContent = `Google Drive connected · AutoShorts-Studio ID: ${fid}`;
+      } catch {}
+    }
+    renderPlatforms();
+  }
+
   async function connectPlatform(key) {
     const st = $("platGlobalStatus");
     const inp = document.querySelector(`[data-plat-cid="${key}"]`);
@@ -948,36 +1003,56 @@
       st.textContent = `Opening separate ${key === "youtube" ? "YouTube" : "Google Drive"} consent popup…`;
       try {
         await loadGis();
-        const tc = google.accounts.oauth2.initTokenClient({
-          client_id: cid,
-          scope,
-          callback: async (resp) => {
-            if (!resp?.access_token) {
-              st.textContent = `${key} sign-in cancelled (${resp?.error || "no token"}).`;
-              return;
-            }
-            platTokens[key] = resp.access_token;
-            st.textContent = `${key === "youtube" ? "YouTube" : "Google Drive"} connected!`;
-            if (key === "gdrive") {
+        const runImplicitTokenClient = () => {
+          const tc = google.accounts.oauth2.initTokenClient({
+            client_id: cid,
+            scope,
+            callback: async (resp) => {
+              if (!resp?.access_token) {
+                st.textContent = `${key} sign-in cancelled (${resp?.error || "no token"}).`;
+                return;
+              }
+              await finishGoogleConnect(key, resp.access_token, false);
+            },
+          });
+          tc.requestAccessToken({ prompt: "consent" });
+        };
+
+        const idToken = await getFirebaseIdToken();
+        if (oauthExchangeReady && API_BASE && idToken && google.accounts.oauth2.initCodeClient) {
+          const cc = google.accounts.oauth2.initCodeClient({
+            client_id: cid,
+            scope,
+            ux_mode: "popup",
+            select_account: true,
+            callback: async (resp) => {
+              if (!resp?.code) {
+                st.textContent = `${key} sign-in cancelled (${resp?.error || "no code"}).`;
+                return;
+              }
+              st.textContent = "Saving offline auto-upload token securely…";
               try {
-                const q = encodeURIComponent("name='AutoShorts-Studio' and mimeType='application/vnd.google-apps.folder' and trashed=false");
-                const lr = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)&pageSize=1`, { headers: { Authorization: `Bearer ${resp.access_token}` } });
-                let fid = (await lr.json()).files?.[0]?.id;
-                if (!fid) {
-                  const cr = await fetch("https://www.googleapis.com/drive/v3/files?fields=id", {
-                    method: "POST",
-                    headers: { Authorization: `Bearer ${resp.access_token}`, "Content-Type": "application/json" },
-                    body: JSON.stringify({ name: "AutoShorts-Studio", mimeType: "application/vnd.google-apps.folder" }),
-                  });
-                  fid = (await cr.json()).id;
+                const er = await fetch(`${API_BASE}/api/oauth`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+                  body: JSON.stringify({ action: "exchange_google", code: resp.code, platform: key, client_id: cid }),
+                });
+                const ej = await er.json();
+                if (ej.ok && ej.access_token) {
+                  await finishGoogleConnect(key, ej.access_token, Boolean(ej.offline_saved));
+                } else {
+                  st.textContent = `${ej.error || "Code exchange failed"} — falling back to direct browser OAuth…`;
+                  runImplicitTokenClient();
                 }
-                if (fid) st.textContent = `Google Drive connected · AutoShorts-Studio ID: ${fid}`;
-              } catch {}
-            }
-            renderPlatforms();
-          },
-        });
-        tc.requestAccessToken({ prompt: "consent" });
+              } catch {
+                runImplicitTokenClient();
+              }
+            },
+          });
+          cc.requestCode();
+        } else {
+          runImplicitTokenClient();
+        }
       } catch (err) {
         st.textContent = err.message;
       }
@@ -985,7 +1060,7 @@
     }
 
     const redirectUri = encodeURIComponent(`${API_BASE || location.origin}/api/oauth?callback=${key}`);
-    const state = encodeURIComponent(`web:${key}:${Date.now()}`);
+    const state = encodeURIComponent(`${activeUid()}:${key}:${Date.now()}`);
     const url = key === "instagram"
       ? `https://www.facebook.com/v20.0/dialog/oauth?client_id=${encodeURIComponent(cid)}&redirect_uri=${redirectUri}&scope=instagram_basic,instagram_content_publish,pages_show_list&response_type=code&state=${state}`
       : key === "facebook"
@@ -1017,9 +1092,10 @@
       { key: "tiktok", name: "TikTok", desc: "Publish Reels/Videos via TikTok Content Posting API.", placeholder: "TikTok Client Key", def: DEFAULT_TIKTOK_KEY, idle: "Setup" },
     ];
     $("platformsGrid").innerHTML = items.map((p) => {
-      const live = Boolean(platTokens[p.key]);
+      const hasOffline = Boolean(platOffline[p.key]);
+      const live = Boolean(platTokens[p.key] || hasOffline);
       const configured = Boolean((localStorage.getItem(platCidKey(p.key)) || p.def || "").trim());
-      const badgeText = live ? "Connected" : (configured ? "Ready" : esc(p.idle));
+      const badgeText = hasOffline ? "Auto Ready ✓" : (live ? "Connected" : (configured ? "Ready" : esc(p.idle)));
       const badgeCls = live ? "pill-ok" : (configured ? "pill-ok" : "pill-warn");
       return `
         <div class="item-card">
@@ -1054,9 +1130,20 @@
       });
     }
     $("platformsGrid").querySelectorAll(".conn-btn").forEach((b) => b.addEventListener("click", () => connectPlatform(b.dataset.key)));
-    $("platformsGrid").querySelectorAll(".disc-btn").forEach((b) => b.addEventListener("click", () => {
-      platTokens[b.dataset.key] = "";
+    $("platformsGrid").querySelectorAll(".disc-btn").forEach((b) => b.addEventListener("click", async () => {
+      const k = b.dataset.key;
+      platTokens[k] = "";
+      platOffline[k] = false;
       renderPlatforms();
+      try {
+        const idToken = await getFirebaseIdToken();
+        if (API_BASE && idToken) {
+          await fetch(`${API_BASE}/api/oauth?platform=${encodeURIComponent(k)}`, {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${idToken}` },
+          });
+        }
+      } catch {}
     }));
   }
 
@@ -1402,22 +1489,110 @@
       $("cpKey")?.focus();
     }));
     row.querySelectorAll(".sheet-btn").forEach((b) => b.addEventListener("click", () => $("sheetModal").classList.remove("hidden")));
+    const uploadPreviewDirectToYouTube = async (videoObj, btn) => {
+      const mp4Url = videoObj?.video_web_path || "media/latest_short.mp4";
+      btn.textContent = "Downloading MP4…";
+      const mp4Res = await fetch(mp4Url, { cache: "no-store" });
+      if (!mp4Res.ok) throw new Error(`Preview MP4 load failed (HTTP ${mp4Res.status})`);
+      const mp4Blob = await mp4Res.blob();
+
+      const s = loadSettings();
+      const rawTitle = String(videoObj?.title || "AI Trending Short").slice(0, 92).trim();
+      const ytTitle = /#shorts/i.test(rawTitle) ? rawTitle : `${rawTitle.slice(0, 84)} #shorts`.trim();
+      const baseDesc = String(videoObj?.description || `${rawTitle}\n\n#shorts #viral #ai`).trim();
+      const extraTags = String(s.extra_hashtags || "").trim();
+      let ytDesc = extraTags && !baseDesc.includes(extraTags) ? `${baseDesc}\n\n${extraTags}` : baseDesc;
+      if (s.ai_disclosure) ytDesc = `${ytDesc}\n\n#MadeWithAI #AIGenerated`;
+      const metaObj = {
+        snippet: {
+          title: ytTitle,
+          description: ytDesc.slice(0, 4500),
+          tags: Array.isArray(videoObj?.tags) ? videoObj.tags.slice(0, 15) : ["shorts", "viral", "ai"],
+          categoryId: "28",
+          defaultLanguage: ($("chatLang")?.value || s.lang || "hi") === "hi" ? "hi" : "en",
+        },
+        status: {
+          privacyStatus: s.privacy || "public",
+          selfDeclaredMadeForKids: false,
+          ...(s.ai_disclosure ? { containsSyntheticMedia: true } : {}),
+        },
+      };
+
+      btn.textContent = "Uploading to YouTube…";
+      const boundary = `as_yt_${Date.now()}_${Math.random().toString(16).slice(2, 8)}`;
+      const headPart =
+        `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
+        `${JSON.stringify(metaObj)}\r\n` +
+        `--${boundary}\r\nContent-Type: video/mp4\r\n\r\n`;
+      const bodyBlob = new Blob([headPart, mp4Blob, `\r\n--${boundary}--`]);
+
+      const upRes = await fetch("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=multipart&part=snippet,status", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${platTokens.youtube}`,
+          "Content-Type": `multipart/related; boundary=${boundary}`,
+        },
+        body: bodyBlob,
+      });
+      const upJson = await upRes.json().catch(() => ({}));
+      if (!upRes.ok) {
+        const reason = upJson?.error?.errors?.[0]?.reason || "";
+        const msg = upJson?.error?.message || `HTTP ${upRes.status}`;
+        if (reason === "youtubeSignupRequired") {
+          appendMsg(
+            "assistant",
+            "Aapne jo Google account choose kiya hai us par abhi **YouTube channel bana hua nahi hai** (`youtubeSignupRequired`). Ek baar [youtube.com/create_channel](https://www.youtube.com/create_channel) khol ke channel activate karo, phir Connect YouTube dabao!",
+            ["error"]
+          );
+          return false;
+        }
+        if (upRes.status === 401) {
+          platTokens.youtube = "";
+          renderPlatforms();
+          appendMsg("assistant", `YouTube token expire/invalid ho gaya (${esc(msg)}). **Connect Platforms** mein **Reconnect** dabao.`, ["error"]);
+          return false;
+        }
+        throw new Error(msg);
+      }
+
+      const vid = upJson.id || "";
+      const actualPrivacy = upJson.status?.privacyStatus || s.privacy || "public";
+      const privNote = actualPrivacy === "private" && (s.privacy || "public") !== "private"
+        ? " _(YouTube ne visibility `private` rakhi hai jab tak Google OAuth App Verification approve nahi hota)_"
+        : "";
+      appendMsg(
+        "assistant",
+        `Direct Browser Upload complete! Aapke apne YouTube channel par upload ho gaya: ${vid ? `[youtube.com/shorts/${esc(vid)}](https://youtube.com/shorts/${esc(vid)})` : "Uploaded"} (${esc(actualPrivacy)})${privNote}`,
+        ["youtube_uploaded"]
+      );
+      return true;
+    };
+
     row.querySelectorAll(".remix-inline-btn").forEach((b) => b.addEventListener("click", () => setRemixReference(b.dataset.ref)));
     row.querySelectorAll(".approve-btn").forEach((b) => b.addEventListener("click", async () => {
-      const targets = Object.entries(platTokens).filter(([, tok]) => Boolean(tok)).map(([k]) => k).filter((k) => k !== "gdrive");
+      const targets = Object.keys(platTokens).filter((k) => k !== "gdrive" && Boolean(platTokens[k] || platOffline[k]));
       if (!targets.length) {
         switchPane("platforms");
         appendMsg("assistant", "Upload ke liye pehle **Connect Platforms** mein YouTube / Instagram / Facebook / TikTok connect karo.");
         return;
       }
-      const idToken = await getFirebaseIdToken();
-      if (!idToken) {
-        appendMsg("assistant", "Approve & Upload ke liye Google/Email sign-in zaroori hai.");
-        return;
-      }
       b.disabled = true;
       b.textContent = "Uploading…";
       try {
+        const canDirectBrowserYT = Boolean(platTokens.youtube && platTokens.youtube.startsWith("ya29.") && !platOffline.youtube);
+        let remainingTargets = [...targets];
+        if (canDirectBrowserYT && remainingTargets.includes("youtube")) {
+          const okYt = await uploadPreviewDirectToYouTube(video, b);
+          if (!okYt) return;
+          remainingTargets = remainingTargets.filter((t) => t !== "youtube");
+          if (!remainingTargets.length) return;
+        }
+
+        const idToken = await getFirebaseIdToken();
+        if (!idToken) {
+          appendMsg("assistant", "Cloud worker upload ke liye Google/Email sign-in zaroori hai.");
+          return;
+        }
         const dr = await fetch(`${API_BASE}/api/jobs`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
@@ -1432,7 +1607,7 @@
               voice_name: $("chatVoice")?.value || "",
               design_preset: activeDesignPreset || "",
               topic_override: String(video?.title || video?.repo || "").slice(0, 260),
-              platforms: targets.join(","),
+              platforms: remainingTargets.join(","),
               upload_mode: "auto_upload",
             },
           }),
@@ -1443,7 +1618,7 @@
           const pgId = `pg-up-${Date.now()}`;
           appendMsg(
             "assistant",
-            `Auto-upload job **${targets.join(", ")}** ke liye GitHub Actions cloud par start ho gaya hai!`,
+            `Auto-upload job **${remainingTargets.join(", ")}** ke liye GitHub Actions cloud par start ho gaya hai!`,
             ["auto_upload"],
             null,
             `<div id="${pgId}" class="progress-card"><div class="progress-head"><span>Live Cloud Upload</span><span class="pg-badge pill-ok">Queued</span></div><div class="progress-track"><div class="progress-fill" style="width:10%"></div></div><div class="progress-step">10% · Waiting for runner…</div><div class="msg-action-row"><a class="btn-tonal pg-link" href="${esc(url)}" target="_blank" rel="noopener">Open GitHub Actions</a></div></div>`

@@ -78,6 +78,11 @@ on:
         required: false
         default: false
         type: boolean
+      job_uid:
+        description: "Opaque Firebase user UID for multi-tenant Vault token exchange"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: write
@@ -111,6 +116,9 @@ jobs:
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       R2_BUCKET: ${{ secrets.R2_BUCKET }}
       R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL }}
+      VERCEL_API_BASE: ${{ vars.VERCEL_API_BASE || 'https://autoshorts-studio-ochre.vercel.app' }}
+      VERCEL_CRON_SECRET: ${{ secrets.VERCEL_CRON_SECRET }}
+      JOB_UID: ${{ github.event.inputs.job_uid || '' }}
       YOUTUBE_PRIVACY: ${{ github.event.inputs.privacy || 'public' }}
       CLAUDE_ANIM_SKILLS_DIR: ${{ github.workspace }}/vendor/claude-animation-skills
       MOTION_GFX_SKILLS_DIR: ${{ github.workspace }}/vendor/motion-graphics-skills
@@ -215,6 +223,7 @@ jobs:
             --platforms "$PLATFORMS" \
             --upload-mode "$UPLOAD_MODE" \
             --privacy "${{ env.YOUTUBE_PRIVACY }}" \
+            --job-uid "${{ github.event.inputs.job_uid || '' }}" \
             --export-web-demo \
             ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }}
 

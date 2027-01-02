@@ -279,10 +279,10 @@ def render_real_video(
             dr.rounded_rectangle((SAFE_SIDE, 74, W - SAFE_SIDE, 82), radius=4, fill=(45, 52, 68, 220))
             dr.rounded_rectangle((SAFE_SIDE, 74, SAFE_SIDE + max(12, int((W - 2 * SAFE_SIDE) * prog)), 82), radius=4, fill=(*acc, 255))
 
-            eyebrow = str(sc.get("eyebrow") or f"SCENE 0{sidx + 1}")[:28].upper()
+            eyebrow = render_short._clean_overlay_text(str(sc.get("eyebrow") or f"SCENE 0{sidx + 1}"))[:28].upper()
             dr.text((SAFE_SIDE, 134), eyebrow, font=fonts["mono_sm"], fill=(*acc, 255))
 
-            headline = str(sc.get("headline") or sc.get("title") or job.get("title", "")).split("#")[0].strip()
+            headline = render_short._clean_overlay_text(str(sc.get("headline") or sc.get("title") or job.get("title", "")).split("#")[0])
             if headline:
                 lines = render_short._wrap_text(dr, headline.upper(), fonts["big"], W - 2 * SAFE_SIDE)
                 hy = 196

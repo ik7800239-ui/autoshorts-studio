@@ -97,6 +97,7 @@ export default async function handler(req, res) {
                 upload_mode: s.upload_mode || "preview_approve",
                 privacy: s.upload_mode === "auto_upload" ? "public" : "unlisted",
                 dry_run: s.upload_mode === "preview_approve" ? "true" : "false",
+                job_uid: String(uid || ""),
               });
               fetch(`${fbBase}/autoshorts_users/${encodeURIComponent(uid)}/state/schedules/${idx}.json${authQ}`, {
                 method: "PATCH",
@@ -127,6 +128,7 @@ export default async function handler(req, res) {
                 upload_mode: r.upload_mode || "preview_approve",
                 privacy: r.upload_mode === "auto_upload" ? "public" : "unlisted",
                 dry_run: r.upload_mode === "preview_approve" ? "true" : "false",
+                job_uid: String(uid || ""),
               });
               fetch(`${fbBase}/autoshorts_users/${encodeURIComponent(uid)}/state/channel_rules/${idx}.json${authQ}`, {
                 method: "PATCH",
