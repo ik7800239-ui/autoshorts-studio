@@ -19,11 +19,11 @@ on:
         type: choice
         options: [auto, dark_neon, light_blueprint]
       video_mode:
-        description: "Any video style (cards, 3D cinema, typography reel, AI cinema story, WhatsApp chat, stock, AI video API, claude skills)"
+        description: "Any video style (smart mix, real stock video, 3D WebGL, AI video API, typography, AI cinema, cards)"
         required: false
-        default: "motion_cards"
+        default: "smart_mix"
         type: choice
-        options: [motion_cards, threejs_3d, kinetic_typo, roblox_2d_story, ai_story_cinema, chat_whatsapp, stock_broll, ai_video_api, claude_skills]
+        options: [smart_mix, stock_broll, threejs_3d, ai_video_api, ai_story_cinema, motion_cards, kinetic_typo, roblox_2d_story, chat_whatsapp, claude_skills]
       mood:
         description: "Mood / color grade for cinematic modes"
         required: false
@@ -136,15 +136,19 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-liberation >/dev/null
 
-      - name: Install Python dependencies
+      - name: Install Python dependencies & WebGL headless runtime
         run: |
           python -m pip install --upgrade pip -q
           pip install -r requirements.txt boto3 -q
+          if ! command -v google-chrome >/dev/null 2>&1 && ! command -v chromium >/dev/null 2>&1; then
+            python -m playwright install chromium --with-deps >/dev/null 2>&1 || true
+          fi
 
-      - name: Optional skill packs cache (all 8 MIT/Apache video repos)
+      - name: Optional skill packs & Three.js cache (all 8 video repos + three.min.js)
         uses: actions/cache@v4
         with:
           path: |
+            vendor/three.min.js
             vendor/claude-animation-skills
             vendor/motion-graphics-skills
             vendor/video-shotcraft
@@ -153,11 +157,16 @@ jobs:
             vendor/animation-styles
             vendor/claude-video-skills
             vendor/awesome-claude-video-skills
-          key: autoshorts-skill-packs-v3
+          key: autoshorts-skill-packs-v4
 
-      - name: Fetch open-source video skill packs (8 repos)
+      - name: Fetch open-source video skill packs & Three.js runtime
         run: |
           mkdir -p vendor
+          if [ ! -f "vendor/three.min.js" ]; then
+            curl -fsSL "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" -o vendor/three.min.js \
+              || curl -fsSL "https://unpkg.com/three@0.128.0/build/three.min.js" -o vendor/three.min.js \
+              || true
+          fi
           clone_pack() {
             local url="$1" dir="$2"
             if [ ! -d "$dir" ]; then
@@ -175,18 +184,36 @@ jobs:
 
       - name: Run Unified 4-Agent Cloud Worker
         run: |
+          VIDEO_MODE="${{ github.event.inputs.video_mode || 'smart_mix' }}"
+          UPLOAD_MODE="${{ github.event.inputs.upload_mode }}"
+          if [ -z "$UPLOAD_MODE" ]; then
+            if [ "${{ github.event_name }}" = "schedule" ] && { [ -n "$GOOGLE_REFRESH_TOKEN" ] || [ -n "$META_LONG_LIVED_TOKEN" ] || [ -n "$TIKTOK_ACCESS_TOKEN" ]; }; then
+              UPLOAD_MODE="auto_upload"
+            else
+              UPLOAD_MODE="preview_approve"
+            fi
+          fi
+          PLATFORMS="${{ github.event.inputs.platforms }}"
+          if [ -z "$PLATFORMS" ]; then
+            PLATFORMS=""
+            [ -n "$GOOGLE_REFRESH_TOKEN" ] && PLATFORMS="${PLATFORMS:+${PLATFORMS},}youtube"
+            [ -n "$META_LONG_LIVED_TOKEN" ] && [ -n "$IG_BUSINESS_ACCOUNT_ID" ] && [ -n "$R2_PUBLIC_BASE_URL" ] && PLATFORMS="${PLATFORMS:+${PLATFORMS},}instagram"
+            [ -n "$META_LONG_LIVED_TOKEN" ] && [ -n "$FB_PAGE_ID" ] && [ -n "$R2_PUBLIC_BASE_URL" ] && PLATFORMS="${PLATFORMS:+${PLATFORMS},}facebook"
+            [ -n "$TIKTOK_ACCESS_TOKEN" ] && [ -n "$R2_PUBLIC_BASE_URL" ] && PLATFORMS="${PLATFORMS:+${PLATFORMS},}tiktok"
+            [ -z "$PLATFORMS" ] && PLATFORMS="youtube"
+          fi
           python3 worker/job_runner.py \
             --lang "${{ github.event.inputs.lang || 'hi' }}" \
             --theme "${{ github.event.inputs.theme || 'auto' }}" \
-            --video-mode "${{ github.event.inputs.video_mode || 'motion_cards' }}" \
+            --video-mode "$VIDEO_MODE" \
             --mood "${{ github.event.inputs.mood || 'cinematic_dark' }}" \
             --music-style "${{ github.event.inputs.music_style || 'lofi_pulse' }}" \
             --music-url "${{ github.event.inputs.music_url || '' }}" \
             --voice-name "${{ github.event.inputs.voice_name || '' }}" \
             --design-preset "${{ github.event.inputs.design_preset || '' }}" \
             --topic "${{ github.event.inputs.topic_override || '' }}" \
-            --platforms "${{ github.event.inputs.platforms || 'youtube' }}" \
-            --upload-mode "${{ github.event.inputs.upload_mode || 'preview_approve' }}" \
+            --platforms "$PLATFORMS" \
+            --upload-mode "$UPLOAD_MODE" \
             --privacy "${{ env.YOUTUBE_PRIVACY }}" \
             --export-web-demo \
             ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }}
@@ -205,9 +232,9 @@ jobs:
         run: |
           git config user.name "AutoShorts Bot"
           git config user.email "bot@autoshorts.local"
-          git add state/history.json web/data/pipeline_state.json web/media/ || true
+          git add -A state/history.json web/data/pipeline_state.json web/media/ || true
           if ! git diff --cached --quiet; then
-            git commit -m "chore(pipeline): cloud 4-agent run #${{ github.run_number }} (${{ github.event.inputs.video_mode || 'motion_cards' }})"
+            git commit -m "chore(pipeline): cloud 4-agent run #${{ github.run_number }} (${{ github.event.inputs.video_mode || 'smart_mix' }})"
             pushed=0
             for attempt in 1 2 3 4; do
               if git push origin HEAD:main; then

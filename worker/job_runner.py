@@ -44,6 +44,8 @@ def main() -> int:
         theme=args.theme,
         video_mode=args.video_mode,
         mood=args.mood,
+        music_style=args.music_style,
+        voice_name=args.voice_name,
         topic_override=args.topic,
         brand_handle=args.brand_handle,
         design_preset=args.design_preset,
@@ -51,11 +53,14 @@ def main() -> int:
         push_drive=not args.no_drive,
     )
 
-    print(f"[2/4] Script, SEO & QA Agent ({job['job_id']})", flush=True)
-    job["music_style"] = args.music_style
+    print(f"[2/4] Script, SEO & QA Agent ({job['job_id']}, resolved_mode={job['video_mode']})", flush=True)
+    if args.music_style and args.music_style != "lofi_pulse":
+        job["music_style"] = args.music_style
     job["music_url"] = args.music_url
-    job["voice_name"] = args.voice_name
-    job["design_preset"] = args.design_preset
+    if args.voice_name:
+        job["voice_name"] = args.voice_name
+    if args.design_preset:
+        job["design_preset"] = args.design_preset
     job["extra_hashtags"] = args.extra_hashtags
     job["clean_voice"] = str(args.clean_voice).lower() != "false"
     job["ai_disclosure"] = bool(args.ai_disclosure)
@@ -63,7 +68,7 @@ def main() -> int:
     qa = script_qa_agent.run_qa(out_job)
     print(f"      QA passed={qa.get('qa_passed')} hook_score={qa.get('hook_score')}", flush=True)
 
-    print(f"[3/4] Universal Video Builder Agent (mode={args.video_mode})", flush=True)
+    print(f"[3/4] Universal Video Builder Agent (mode={job.get('video_mode', args.video_mode)})", flush=True)
     built = video_builder_agent.build(
         out_job,
         out_dir=ROOT / "out" / "ready",

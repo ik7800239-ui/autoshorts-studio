@@ -21,7 +21,7 @@ from typing import Any
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 from agents import image_video_gen
-from renderer import engine_3d, render_short, skills_bridge
+from renderer import engine_3d, real_video_composer, render_short, skills_bridge, webgl_3d
 
 W, H, FPS = 1080, 1920, 30
 SAFE_SIDE = 96
@@ -900,7 +900,10 @@ def render_universal(
             job["video_mode"] = "threejs_3d"
     mode = str(job.get("video_mode") or "motion_cards").lower()
     if mode == "threejs_3d" or (mode in ("", "claude_skills") and preset_slug in engine_3d.SCENE_3D_PRESETS):
-        meta = engine_3d.render_3d_video(job, voice_wav, timed_words, duration, out_mp4, poster_jpg, sheet_jpg)
+        try:
+            meta = webgl_3d.render_webgl_3d_video(job, voice_wav, timed_words, duration, out_mp4, poster_jpg, sheet_jpg)
+        except Exception:
+            meta = engine_3d.render_3d_video(job, voice_wav, timed_words, duration, out_mp4, poster_jpg, sheet_jpg)
         if preset_slug:
             meta["design_preset"] = preset_slug
         return meta
@@ -919,8 +922,24 @@ def render_universal(
         if preset_slug:
             meta["design_preset"] = preset_slug
         return meta
-    if mode in ("ai_story_cinema", "ai_video_api", "stock_broll"):
-        meta = _render_ai_cinema(job, voice_wav, timed_words, duration, out_mp4, poster_jpg, sheet_jpg, work_dir)
+    if mode in ("stock_broll", "ai_video_api"):
+        meta = real_video_composer.render_real_video(
+            job, voice_wav, timed_words, duration, out_mp4, poster_jpg, sheet_jpg, work_dir,
+            prefer_ai_video=(mode == "ai_video_api"),
+            prefer_stock=True,
+        )
+        if preset_slug:
+            meta["design_preset"] = preset_slug
+        return meta
+    if mode == "ai_story_cinema":
+        try:
+            meta = real_video_composer.render_real_video(
+                job, voice_wav, timed_words, duration, out_mp4, poster_jpg, sheet_jpg, work_dir,
+                prefer_ai_video=False,
+                prefer_stock=False,
+            )
+        except Exception:
+            meta = _render_ai_cinema(job, voice_wav, timed_words, duration, out_mp4, poster_jpg, sheet_jpg, work_dir)
         if preset_slug:
             meta["design_preset"] = preset_slug
         return meta

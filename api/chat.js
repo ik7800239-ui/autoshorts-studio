@@ -12,7 +12,7 @@ const TOOL_DECLARATIONS = [
         type: "object",
         properties: {
           topic: { type: "string", description: "Story topic, idea, or GitHub repo URL" },
-          video_mode: { type: "string", enum: ["motion_cards", "threejs_3d", "kinetic_typo", "roblox_2d_story", "ai_story_cinema", "chat_whatsapp", "stock_broll", "ai_video_api", "claude_skills"] },
+          video_mode: { type: "string", enum: ["smart_mix", "stock_broll", "threejs_3d", "ai_video_api", "ai_story_cinema", "motion_cards", "kinetic_typo", "roblox_2d_story", "chat_whatsapp", "claude_skills"] },
           mood: { type: "string", enum: ["cinematic_dark", "horror_dark", "cinematic_gold", "neon_cyber", "warm_story"] },
           music_style: { type: "string", enum: ["lofi_pulse", "cinematic_epic", "horror_drone", "warm_piano", "upbeat_synth", "none"] },
           music_url: { type: "string", description: "Optional copyright-free direct https:// MP3/WAV URL" },
@@ -55,7 +55,7 @@ const TOOL_DECLARATIONS = [
         properties: {
           platform: { type: "string", enum: ["youtube", "instagram", "facebook", "tiktok"] },
           topic_niche: { type: "string", description: "Permanent content topic/niche for this platform" },
-          video_mode: { type: "string", enum: ["motion_cards", "threejs_3d", "kinetic_typo", "roblox_2d_story", "ai_story_cinema", "chat_whatsapp", "stock_broll", "ai_video_api", "claude_skills"] },
+          video_mode: { type: "string", enum: ["smart_mix", "stock_broll", "threejs_3d", "ai_video_api", "ai_story_cinema", "motion_cards", "kinetic_typo", "roblox_2d_story", "chat_whatsapp", "claude_skills"] },
           mood: { type: "string", enum: ["cinematic_dark", "horror_dark", "cinematic_gold", "neon_cyber", "warm_story"] },
           music_style: { type: "string", enum: ["lofi_pulse", "cinematic_epic", "horror_drone", "warm_piano", "upbeat_synth", "none"] },
           voice_name: { type: "string", enum: ["", "Puck", "Charon", "Kore", "Fenrir", "Aoede"] },
@@ -108,7 +108,7 @@ const TOOL_DECLARATIONS = [
         properties: {
           reference_url: { type: "string", description: "Public YouTube/video URL or reference title" },
           new_topic: { type: "string", description: "The new topic to create the remixed Short about" },
-          video_mode: { type: "string", enum: ["motion_cards", "threejs_3d", "kinetic_typo", "roblox_2d_story", "ai_story_cinema", "chat_whatsapp", "stock_broll", "ai_video_api", "claude_skills"] },
+          video_mode: { type: "string", enum: ["smart_mix", "stock_broll", "threejs_3d", "ai_video_api", "ai_story_cinema", "motion_cards", "kinetic_typo", "roblox_2d_story", "chat_whatsapp", "claude_skills"] },
           mood: { type: "string", enum: ["cinematic_dark", "horror_dark", "cinematic_gold", "neon_cyber", "warm_story"] },
           music_style: { type: "string", enum: ["lofi_pulse", "cinematic_epic", "horror_drone", "warm_piano", "upbeat_synth", "none"] },
           voice_name: { type: "string", enum: ["", "Puck", "Charon", "Kore", "Fenrir", "Aoede"] },

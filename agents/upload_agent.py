@@ -193,10 +193,8 @@ def main() -> int:
     if args.dry_run or args.upload_mode == "preview_approve":
         status = "awaiting_approval"
         results = {p: {"ok": False, "skipped": True, "reason": "awaiting_approval / dry_run"} for p in platforms}
-    elif args.upload_mode == "scheduled_auto":
-        status = "scheduled_publish"
-        results = {p: {"ok": False, "skipped": True, "reason": "queued for scheduled publish"} for p in platforms}
     else:
+        # Both auto_upload and scheduled_auto publish immediately when triggered on schedule
         for p in platforms:
             if p == "youtube":
                 results[p] = upload_to_youtube(mp4_path, meta, privacy=args.privacy)
@@ -217,6 +215,8 @@ def main() -> int:
         "title": meta["title"],
         "lang": meta["lang"],
         "theme": meta["theme"],
+        "video_mode": (meta.get("render") or {}).get("mode") or meta.get("video_mode", "motion_cards"),
+        "design_preset": meta.get("design_preset", ""),
         "status": status,
         "upload_mode": args.upload_mode,
         "platforms": results,

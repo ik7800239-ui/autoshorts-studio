@@ -87,6 +87,16 @@ def build(
         shutil.copy2(poster_jpg, media_dir / "latest_poster.jpg")
         shutil.copy2(sheet_jpg, media_dir / "latest_sheet.jpg")
         shutil.copy2(voice_wav, media_dir / "latest_voice.wav")
+        # 1-Year Git Bloat Guard: keep only newest 12 per-job archive MP4/JPG pairs in web/media/
+        keep_n = 12
+        mp4s = sorted(
+            [p for p in media_dir.glob("*.mp4") if p.name != "latest_short.mp4"],
+            key=lambda p: p.stat().st_mtime,
+            reverse=True,
+        )
+        for stale in mp4s[keep_n:]:
+            stale.unlink(missing_ok=True)
+            stale.with_suffix(".jpg").unlink(missing_ok=True)
         job["video_web_path"] = f"media/{job_id}.mp4"
         job["poster_web_path"] = f"media/{job_id}.jpg"
         job["audio_web_path"] = "media/latest_voice.wav"
