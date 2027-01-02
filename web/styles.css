@@ -569,6 +569,79 @@ input:focus, select:focus { border-color: var(--primary); }
   gap: 10px;
 }
 .msg-action-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+/* PRE-BUILT VIDEO DESIGN GALLERY */
+.filter-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.filter-pill {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.filter-pill.active, .filter-pill:hover {
+  background: var(--tonal);
+  color: var(--tonal-ink);
+  border-color: var(--primary);
+}
+.designs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(238px, 1fr)); gap: 14px; }
+.design-card {
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow);
+  transition: transform 0.15s, border-color 0.15s;
+}
+.design-card:hover { transform: translateY(-2px); border-color: var(--primary); }
+.design-swatch {
+  height: 92px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #fff;
+}
+.design-swatch strong { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; text-shadow: 0 2px 8px rgba(0,0,0,0.35); }
+.design-badge {
+  align-self: flex-start;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.22);
+  backdrop-filter: blur(4px);
+}
+.design-body { padding: 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.design-body p { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.design-meta { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.design-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--tonal);
+  color: var(--tonal-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.design-chip button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
 .model-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
 .checks-row { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13.5px; }
 .checks-row label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }

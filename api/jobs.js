@@ -21,6 +21,7 @@ export default async function handler(req, res) {
           music_style: String(inp.music_style || "lofi_pulse"),
           music_url: String(inp.music_url || "").slice(0, 300),
           voice_name: String(inp.voice_name || ""),
+          design_preset: String(inp.design_preset || ""),
           topic_override: String(inp.topic_override || ""),
           platforms: String(inp.platforms || "youtube"),
           upload_mode: String(inp.upload_mode || "preview_approve"),

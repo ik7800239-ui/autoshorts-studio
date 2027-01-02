@@ -17,6 +17,7 @@ const TOOL_DECLARATIONS = [
           music_style: { type: "string", enum: ["lofi_pulse", "cinematic_epic", "horror_drone", "warm_piano", "upbeat_synth", "none"] },
           music_url: { type: "string", description: "Optional copyright-free direct https:// MP3/WAV URL" },
           voice_name: { type: "string", enum: ["", "Puck", "Charon", "Kore", "Fenrir", "Aoede"] },
+          design_preset: { type: "string", description: "Optional pre-built design slug (e.g., apple-launch-film, launch-video, vox-explainer, kurzgesagt, dan-koe, ps2, minecraft, roblox, sims, title-sequence-3d)" },
           lang: { type: "string", enum: ["auto", "hi", "en"] },
           theme: { type: "string", enum: ["auto", "dark_neon", "light_blueprint"] },
           platforms: { type: "array", items: { type: "string", enum: ["youtube", "instagram", "facebook", "tiktok"] } },
@@ -58,6 +59,7 @@ const TOOL_DECLARATIONS = [
           mood: { type: "string", enum: ["cinematic_dark", "horror_dark", "cinematic_gold", "neon_cyber", "warm_story"] },
           music_style: { type: "string", enum: ["lofi_pulse", "cinematic_epic", "horror_drone", "warm_piano", "upbeat_synth", "none"] },
           voice_name: { type: "string", enum: ["", "Puck", "Charon", "Kore", "Fenrir", "Aoede"] },
+          design_preset: { type: "string", description: "Optional pre-built design slug (e.g., apple-launch-film, launch-video, vox-explainer, kurzgesagt, dan-koe, ps2, minecraft, roblox, sims, title-sequence-3d)" },
           lang: { type: "string", enum: ["auto", "hi", "en"] },
           time_ist: { type: "string", description: "HH:MM in 24h IST" },
           upload_mode: { type: "string", enum: ["preview_approve", "auto_upload", "scheduled_auto"] },
@@ -170,7 +172,7 @@ export default async function handler(req, res) {
 
     const sysPrompt = [
       "You are AutoShorts Studio AI Controller. Reply concisely in Hinglish (Hindi in Roman script mixed with clean English terms).",
-      `Signed-in user ID is isolated. Active video_mode="${String(body.video_mode || "motion_cards")}", mood="${String(body.mood || "cinematic_dark")}", music_style="${String(body.music_style || "lofi_pulse")}", voice_name="${String(body.voice_name || "")}".`,
+      `Signed-in user ID is isolated. Active video_mode="${String(body.video_mode || "motion_cards")}", mood="${String(body.mood || "cinematic_dark")}", music_style="${String(body.music_style || "lofi_pulse")}", voice_name="${String(body.voice_name || "")}", design_preset="${String(body.design_preset || "")}".`,
       `Saved per-platform channel_rules: ${rulesSummary}.`,
       "Use set_channel_rule whenever the user tells you what topic/style/music/time to use permanently for YouTube, Instagram, Facebook, or TikTok (even different topics per platform!).",
       "Use create_video_job whenever the user wants to render/generate a video (supports motion_cards, kinetic_typo typography reels, ai_story_cinema kahani/stories, chat_whatsapp comedy chats, etc., plus background music_style and emotional human voices).",
@@ -239,6 +241,7 @@ export default async function handler(req, res) {
           music_style: String(fnArgs.music_style || body.music_style || "lofi_pulse"),
           music_url: String(fnArgs.music_url || "").slice(0, 300),
           voice_name: String(fnArgs.voice_name || body.voice_name || ""),
+          design_preset: String(fnArgs.design_preset || body.design_preset || ""),
           topic_override: String(fnArgs.topic || "").slice(0, 300),
           platforms: Array.isArray(fnArgs.platforms) && fnArgs.platforms.length ? fnArgs.platforms.join(",") : "youtube",
           upload_mode: String(fnArgs.upload_mode || "preview_approve"),

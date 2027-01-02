@@ -60,12 +60,52 @@
 
   const PANE_LABELS = {
     chat: "Chat Studio",
+    designs: "Designs",
     agents: "4 Agents",
     providers: "AI Providers",
     platforms: "Connect Platforms",
     schedules: "Schedules",
     library: "Library",
   };
+
+  const DESIGN_CATALOG = [
+    // charlie947/motion-graphics-skills (MIT — Promo & Launch)
+    { slug: "launch-video", name: "Launch Video", cat: "promo", src: "MIT · motion-graphics", desc: "30–45s product, offer ya app launch promo.", mode: "kinetic_typo", mood: "cinematic_dark", music: "cinematic_epic", grad: "linear-gradient(135deg,#0f172a,#1d4ed8)" },
+    { slug: "apple-launch-film", name: "Apple Launch Film", cat: "promo", src: "MIT · motion-graphics", desc: "Clean Mac-style keynote promo aesthetic.", mode: "kinetic_typo", mood: "cinematic_dark", music: "warm_piano", grad: "linear-gradient(135deg,#18181b,#52525b)" },
+    { slug: "vox-explainer", name: "Vox Explainer", cat: "promo", src: "MIT · motion-graphics", desc: "Documentary explainer with punchy cards.", mode: "motion_cards", mood: "cinematic_gold", music: "lofi_pulse", grad: "linear-gradient(135deg,#1f2937,#b45309)" },
+    { slug: "animated-chart", name: "Animated Chart", cat: "promo", src: "MIT · motion-graphics", desc: "Data & stats reel with kinetic highlights.", mode: "motion_cards", mood: "neon_cyber", music: "lofi_pulse", grad: "linear-gradient(135deg,#083344,#0891b2)" },
+    { slug: "milestone-reveal", name: "Milestone Reveal", cat: "promo", src: "MIT · motion-graphics", desc: "Follower / revenue milestone dramatic reveal.", mode: "kinetic_typo", mood: "cinematic_gold", music: "cinematic_epic", grad: "linear-gradient(135deg,#1e1b4b,#d97706)" },
+    { slug: "title-sequence-3d", name: "3D Title Opener", cat: "promo", src: "MIT · motion-graphics", desc: "Scroll-stopping cinematic intro sequence.", mode: "ai_story_cinema", mood: "cinematic_dark", music: "cinematic_epic", grad: "linear-gradient(135deg,#09090b,#7c3aed)" },
+    { slug: "model-showdown", name: "Model Showdown", cat: "promo", src: "MIT · motion-graphics", desc: "Side-by-side AI tools / tech comparison.", mode: "motion_cards", mood: "neon_cyber", music: "upbeat_synth", grad: "linear-gradient(135deg,#0f172a,#0284c7)" },
+    { slug: "newsletter-promo", name: "Newsletter Promo", cat: "promo", src: "MIT · motion-graphics", desc: "15–20s crisp promo driving clicks/saves.", mode: "kinetic_typo", mood: "warm_story", music: "warm_piano", grad: "linear-gradient(135deg,#3b0764,#be185d)" },
+    { slug: "loop-cover", name: "Loop Cover Reel", cat: "promo", src: "MIT · motion-graphics", desc: "Tight hypnotic looping hook visual.", mode: "kinetic_typo", mood: "neon_cyber", music: "upbeat_synth", grad: "linear-gradient(135deg,#0c4a6e,#4f46e5)" },
+    { slug: "motion-effects", name: "Motion Effects Pack", cat: "promo", src: "MIT · motion-graphics", desc: "UI search-to-results style motion cards.", mode: "motion_cards", mood: "cinematic_dark", music: "upbeat_synth", grad: "linear-gradient(135deg,#111827,#059669)" },
+    // artemnovitckii/claude-animation-skills (MIT — Viral Animations)
+    { slug: "ps2", name: "PS2 Retro Scene", cat: "animation", src: "MIT · claude-anim", desc: "Classic PlayStation-2 vibe story & radar.", mode: "ai_story_cinema", mood: "neon_cyber", music: "upbeat_synth", grad: "linear-gradient(135deg,#172554,#2563eb)" },
+    { slug: "sims", name: "Sims Life-Sim", cat: "animation", src: "MIT · claude-anim", desc: "2004 life-sim comedy story aesthetic.", mode: "ai_story_cinema", mood: "warm_story", music: "warm_piano", grad: "linear-gradient(135deg,#065f46,#10b981)" },
+    { slug: "roblox", name: "Roblox Story", cat: "animation", src: "MIT · claude-anim", desc: "Blocky game-world viral one-word captions.", mode: "ai_story_cinema", mood: "neon_cyber", music: "upbeat_synth", grad: "linear-gradient(135deg,#7f1d1d,#ef4444)" },
+    { slug: "anthropic", name: "Anthropic Horizon", cat: "animation", src: "MIT · claude-anim", desc: "Calm poetic launch film look.", mode: "kinetic_typo", mood: "warm_story", music: "warm_piano", grad: "linear-gradient(135deg,#431407,#d97757)" },
+    { slug: "vox", name: "Vox Paper Collage", cat: "animation", src: "MIT · claude-anim", desc: "Pop-up map, red yarn & highlighter feel.", mode: "motion_cards", mood: "cinematic_gold", music: "lofi_pulse", grad: "linear-gradient(135deg,#292524,#eab308)" },
+    { slug: "low-poly", name: "Low-Poly 3D", cat: "animation", src: "MIT · claude-anim", desc: "Chunky PS1-era atmospheric storytelling.", mode: "ai_story_cinema", mood: "cinematic_dark", music: "lofi_pulse", grad: "linear-gradient(135deg,#1e293b,#64748b)" },
+    { slug: "minecraft", name: "Minecraft Voxel", cat: "animation", src: "MIT · claude-anim", desc: "Block-by-block build & gaming reel vibe.", mode: "ai_story_cinema", mood: "warm_story", music: "upbeat_synth", grad: "linear-gradient(135deg,#14532d,#65a30d)" },
+    { slug: "zach-3d-films", name: "Zach 3D What-If", cat: "animation", src: "MIT · claude-anim", desc: "3D curiosity explainer synced to voice.", mode: "ai_story_cinema", mood: "cinematic_gold", music: "cinematic_epic", grad: "linear-gradient(135deg,#312e81,#f59e0b)" },
+    { slug: "kurzgesagt", name: "Kurzgesagt Space", cat: "animation", src: "MIT · claude-anim", desc: "Glowing flat-vector space & science style.", mode: "ai_story_cinema", mood: "neon_cyber", music: "upbeat_synth", grad: "linear-gradient(135deg,#1e1b4b,#06b6d4)" },
+    { slug: "dan-koe", name: "Dan Koe Minimal", cat: "animation", src: "MIT · claude-anim", desc: "Clean B&W philosophical typography flow.", mode: "kinetic_typo", mood: "cinematic_dark", music: "warm_piano", grad: "linear-gradient(135deg,#09090b,#3f3f46)" },
+    { slug: "stick-figure", name: "Stick-Figure Story", cat: "animation", src: "MIT · claude-anim", desc: "Funny fast explainer with playful pacing.", mode: "motion_cards", mood: "warm_story", music: "lofi_pulse", grad: "linear-gradient(135deg,#451a03,#ea580c)" },
+    { slug: "map-route", name: "Map Route Journey", cat: "animation", src: "MIT · claude-anim", desc: "Geography, travel & history route story.", mode: "motion_cards", mood: "cinematic_gold", music: "cinematic_epic", grad: "linear-gradient(135deg,#064e3b,#0ea5e9)" },
+    { slug: "breakdown", name: "System Breakdown", cat: "animation", src: "MIT · claude-anim", desc: "Step-by-step tech & architecture explainer.", mode: "motion_cards", mood: "cinematic_dark", music: "lofi_pulse", grad: "linear-gradient(135deg,#0f172a,#3b82f6)" },
+    { slug: "graph", name: "Kinetic Graph", cat: "animation", src: "MIT · claude-anim", desc: "Clean growth/metrics visual breakdown.", mode: "motion_cards", mood: "neon_cyber", music: "lofi_pulse", grad: "linear-gradient(135deg,#042f2e,#14b8a6)" },
+    { slug: "minimalistic-graphics", name: "Minimal Graphics", cat: "animation", src: "MIT · claude-anim", desc: "Crisp modern minimal motion storytelling.", mode: "kinetic_typo", mood: "cinematic_dark", music: "lofi_pulse", grad: "linear-gradient(135deg,#18181b,#2563eb)" },
+    // Native Core Styles (Zero-Fail Built-In)
+    { slug: "native-motion-cards", name: "Preview Motion Cards", cat: "native", src: "Native · 1080×1920", desc: "Wohi crisp preview card design jo pasand aaya.", mode: "motion_cards", mood: "cinematic_dark", music: "lofi_pulse", grad: "linear-gradient(135deg,#0f172a,#1a73e8)" },
+    { slug: "native-typography", name: "Kinetic Typography Reel", cat: "native", src: "Native · 1080×1920", desc: "Word-by-word punch zoom + reactive waveform.", mode: "kinetic_typo", mood: "neon_cyber", music: "upbeat_synth", grad: "linear-gradient(135deg,#1e1b4b,#9333ea)" },
+    { slug: "native-horror-kahani", name: "Horror Kahani Cinema", cat: "native", src: "Native · 1080×1920", desc: "Dark AI scenes + Ken Burns + Horror Drone.", mode: "ai_story_cinema", mood: "horror_dark", music: "horror_drone", grad: "linear-gradient(135deg,#1c0a0a,#991b1b)" },
+    { slug: "native-whatsapp-chat", name: "WhatsApp Chat Comedy", cat: "native", src: "Native · 1080×1920", desc: "Animated chat bubbles synced to funny voice.", mode: "chat_whatsapp", mood: "warm_story", music: "lofi_pulse", grad: "linear-gradient(135deg,#064e3b,#22c55e)" },
+    { slug: "native-warm-story", name: "Emotional Story Reel", cat: "native", src: "Native · 1080×1920", desc: "Warm story visuals + Piano + expressive TTS.", mode: "ai_story_cinema", mood: "warm_story", music: "warm_piano", grad: "linear-gradient(135deg,#451a03,#f59e0b)" },
+  ];
+
+  let activeDesignPreset = "";
+  let designFilter = "all";
 
   let fbAuth = null;
   let fbDb = null;
@@ -127,6 +167,8 @@
     Object.keys(platTokens).forEach((k) => { platTokens[k] = ""; });
     chatHistory = [];
     latestVideo = null;
+    activeDesignPreset = "";
+    $("activeDesignBar")?.classList.add("hidden");
     ["messagesList", "agentsGrid", "savedProvidersList", "platformsGrid", "channelRulesList", "schedulesList", "libraryGrid"].forEach((id) => {
       const el = $(id);
       if (el) el.innerHTML = "";
@@ -250,6 +292,7 @@
 
     await loadLatestVideo();
     renderAgents();
+    renderDesigns();
     renderProviderBrands();
     renderSavedProviders();
     renderPlatforms();
@@ -282,6 +325,40 @@
         latestVideo = d.videos?.[0] || null;
       }
     } catch {}
+  }
+
+  function applyDesignPreset(slug) {
+    const d = DESIGN_CATALOG.find((x) => x.slug === slug);
+    if (!d) return;
+    activeDesignPreset = d.slug.startsWith("native-") ? "" : d.slug;
+    if ($("chatVideoMode")) $("chatVideoMode").value = d.mode;
+    if ($("chatMood")) $("chatMood").value = d.mood;
+    if ($("chatMusic")) $("chatMusic").value = d.music;
+    if ($("activeDesignBar") && $("activeDesignText")) {
+      $("activeDesignText").textContent = `Design: ${d.name}`;
+      $("activeDesignBar").classList.remove("hidden");
+    }
+    switchPane("chat");
+    $("chatInput")?.focus();
+  }
+
+  function renderDesigns() {
+    const grid = $("designsGrid");
+    if (!grid) return;
+    const rows = designFilter === "all" ? DESIGN_CATALOG : DESIGN_CATALOG.filter((x) => x.cat === designFilter);
+    grid.innerHTML = rows.map((d) => `
+      <div class="design-card">
+        <div class="design-swatch" style="background:${d.grad}">
+          <span class="design-badge">${esc(d.src)}</span>
+          <strong>${esc(d.name)}</strong>
+        </div>
+        <div class="design-body">
+          <p>${esc(d.desc)}</p>
+          <div class="design-meta">${esc(d.mode)} · ${esc(d.music)}</div>
+          <button type="button" class="btn-primary use-design-btn" style="margin-top:auto" data-slug="${esc(d.slug)}">Use Design</button>
+        </div>
+      </div>`).join("");
+    grid.querySelectorAll(".use-design-btn").forEach((b) => b.addEventListener("click", () => applyDesignPreset(b.dataset.slug)));
   }
 
   function renderAgents() {
@@ -715,6 +792,7 @@
           mood: $("chatMood").value,
           music_style: $("chatMusic")?.value || "lofi_pulse",
           voice_name: $("chatVoice")?.value || "",
+          design_preset: activeDesignPreset,
           channel_rules: curState.channel_rules || [],
           state_summary: summary,
         }),
@@ -874,6 +952,18 @@
       $("sidebarBackdrop").classList.add("hidden");
     });
     document.querySelectorAll(".sb-item").forEach((b) => b.addEventListener("click", () => switchPane(b.dataset.pane)));
+
+    $("clearDesignBtn")?.addEventListener("click", () => {
+      activeDesignPreset = "";
+      $("activeDesignBar")?.classList.add("hidden");
+    });
+    document.querySelectorAll("#designFilterRow .filter-pill").forEach((b) => {
+      b.addEventListener("click", () => {
+        designFilter = b.dataset.cat || "all";
+        document.querySelectorAll("#designFilterRow .filter-pill").forEach((x) => x.classList.toggle("active", x === b));
+        renderDesigns();
+      });
+    });
 
     $("newChatBtn").addEventListener("click", () => {
       chatHistory = [];

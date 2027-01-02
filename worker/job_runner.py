@@ -24,6 +24,7 @@ def main() -> int:
     ap.add_argument("--music-style", default=os.environ.get("JOB_MUSIC_STYLE", "lofi_pulse"))
     ap.add_argument("--music-url", default=os.environ.get("JOB_MUSIC_URL", ""))
     ap.add_argument("--voice-name", default=os.environ.get("JOB_VOICE_NAME", ""))
+    ap.add_argument("--design-preset", default=os.environ.get("JOB_DESIGN_PRESET", ""))
     ap.add_argument("--platforms", default=os.environ.get("JOB_PLATFORMS", "youtube"))
     ap.add_argument("--upload-mode", default=os.environ.get("JOB_UPLOAD_MODE", "preview_approve"))
     ap.add_argument("--privacy", default=os.environ.get("YOUTUBE_PRIVACY", "public"))
@@ -48,6 +49,7 @@ def main() -> int:
     job["music_style"] = args.music_style
     job["music_url"] = args.music_url
     job["voice_name"] = args.voice_name
+    job["design_preset"] = args.design_preset
     out_job.write_text(json.dumps(job, indent=2, ensure_ascii=False), encoding="utf-8")
     qa = script_qa_agent.run_qa(out_job)
     print(f"      QA passed={qa.get('qa_passed')} hook_score={qa.get('hook_score')}", flush=True)

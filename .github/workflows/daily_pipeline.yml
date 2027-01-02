@@ -46,6 +46,11 @@ on:
         required: false
         default: ""
         type: string
+      design_preset:
+        description: "Pre-built design preset slug from motion-graphics-skills or claude-animation-skills"
+        required: false
+        default: ""
+        type: string
       topic_override:
         description: "Optional GitHub repo URL or custom story/topic"
         required: false
@@ -104,6 +109,7 @@ jobs:
       R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL }}
       YOUTUBE_PRIVACY: ${{ github.event.inputs.privacy || 'public' }}
       CLAUDE_ANIM_SKILLS_DIR: ${{ github.workspace }}/vendor/claude-animation-skills
+      MOTION_GFX_SKILLS_DIR: ${{ github.workspace }}/vendor/motion-graphics-skills
 
     steps:
       - name: Checkout repository
@@ -125,17 +131,22 @@ jobs:
           python -m pip install --upgrade pip -q
           pip install -r requirements.txt boto3 -q
 
-      - name: Optional claude-animation-skills cache
+      - name: Optional skill packs cache (animation + promo motion graphics)
         uses: actions/cache@v4
         with:
-          path: vendor/claude-animation-skills
-          key: claude-anim-skills-v1
+          path: |
+            vendor/claude-animation-skills
+            vendor/motion-graphics-skills
+          key: autoshorts-skill-packs-v2
 
-      - name: Fetch artemnovitckii/claude-animation-skills (MIT)
+      - name: Fetch MIT skill packs (claude-animation-skills + motion-graphics-skills)
         run: |
+          mkdir -p vendor
           if [ ! -d "vendor/claude-animation-skills/skills" ]; then
-            mkdir -p vendor
             git clone --depth 1 https://github.com/artemnovitckii/claude-animation-skills.git vendor/claude-animation-skills || true
+          fi
+          if [ ! -d "vendor/motion-graphics-skills/skills" ]; then
+            git clone --depth 1 https://github.com/charlie947/motion-graphics-skills.git vendor/motion-graphics-skills || true
           fi
 
       - name: Run Unified 4-Agent Cloud Worker
@@ -148,6 +159,7 @@ jobs:
             --music-style "${{ github.event.inputs.music_style || 'lofi_pulse' }}" \
             --music-url "${{ github.event.inputs.music_url || '' }}" \
             --voice-name "${{ github.event.inputs.voice_name || '' }}" \
+            --design-preset "${{ github.event.inputs.design_preset || '' }}" \
             --topic "${{ github.event.inputs.topic_override || '' }}" \
             --platforms "${{ github.event.inputs.platforms || 'youtube' }}" \
             --upload-mode "${{ github.event.inputs.upload_mode || 'preview_approve' }}" \

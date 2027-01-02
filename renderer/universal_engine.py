@@ -497,6 +497,39 @@ def _render_kinetic_typo(
     }
 
 
+# Real pre-built design presets mapped from charlie947/motion-graphics-skills (MIT)
+# and artemnovitckii/claude-animation-skills (MIT) onto our guaranteed 1080x1920 engines.
+DESIGN_PRESETS: dict[str, dict[str, str]] = {
+    # charlie947/motion-graphics-skills (Promo / Launch)
+    "launch-video": {"mode": "kinetic_typo", "mood": "cinematic_dark", "music": "cinematic_epic", "theme": "dark_neon"},
+    "apple-launch-film": {"mode": "kinetic_typo", "mood": "cinematic_dark", "music": "warm_piano", "theme": "light_blueprint"},
+    "vox-explainer": {"mode": "motion_cards", "mood": "cinematic_gold", "music": "lofi_pulse", "theme": "light_blueprint"},
+    "animated-chart": {"mode": "motion_cards", "mood": "neon_cyber", "music": "lofi_pulse", "theme": "dark_neon"},
+    "milestone-reveal": {"mode": "kinetic_typo", "mood": "cinematic_gold", "music": "cinematic_epic", "theme": "dark_neon"},
+    "title-sequence-3d": {"mode": "ai_story_cinema", "mood": "cinematic_dark", "music": "cinematic_epic", "theme": "dark_neon"},
+    "model-showdown": {"mode": "motion_cards", "mood": "neon_cyber", "music": "upbeat_synth", "theme": "dark_neon"},
+    "newsletter-promo": {"mode": "kinetic_typo", "mood": "warm_story", "music": "warm_piano", "theme": "light_blueprint"},
+    "loop-cover": {"mode": "kinetic_typo", "mood": "neon_cyber", "music": "upbeat_synth", "theme": "dark_neon"},
+    "motion-effects": {"mode": "motion_cards", "mood": "cinematic_dark", "music": "upbeat_synth", "theme": "dark_neon"},
+    # artemnovitckii/claude-animation-skills (Animation)
+    "ps2": {"mode": "ai_story_cinema", "mood": "neon_cyber", "music": "upbeat_synth", "theme": "dark_neon"},
+    "sims": {"mode": "ai_story_cinema", "mood": "warm_story", "music": "warm_piano", "theme": "light_blueprint"},
+    "roblox": {"mode": "ai_story_cinema", "mood": "neon_cyber", "music": "upbeat_synth", "theme": "dark_neon"},
+    "anthropic": {"mode": "kinetic_typo", "mood": "warm_story", "music": "warm_piano", "theme": "light_blueprint"},
+    "vox": {"mode": "motion_cards", "mood": "cinematic_gold", "music": "lofi_pulse", "theme": "light_blueprint"},
+    "low-poly": {"mode": "ai_story_cinema", "mood": "cinematic_dark", "music": "lofi_pulse", "theme": "dark_neon"},
+    "minecraft": {"mode": "ai_story_cinema", "mood": "warm_story", "music": "upbeat_synth", "theme": "dark_neon"},
+    "zach-3d-films": {"mode": "ai_story_cinema", "mood": "cinematic_gold", "music": "cinematic_epic", "theme": "dark_neon"},
+    "kurzgesagt": {"mode": "ai_story_cinema", "mood": "neon_cyber", "music": "upbeat_synth", "theme": "dark_neon"},
+    "dan-koe": {"mode": "kinetic_typo", "mood": "cinematic_dark", "music": "warm_piano", "theme": "dark_neon"},
+    "stick-figure": {"mode": "motion_cards", "mood": "warm_story", "music": "lofi_pulse", "theme": "light_blueprint"},
+    "map-route": {"mode": "motion_cards", "mood": "cinematic_gold", "music": "cinematic_epic", "theme": "dark_neon"},
+    "breakdown": {"mode": "motion_cards", "mood": "cinematic_dark", "music": "lofi_pulse", "theme": "dark_neon"},
+    "graph": {"mode": "motion_cards", "mood": "neon_cyber", "music": "lofi_pulse", "theme": "light_blueprint"},
+    "minimalistic-graphics": {"mode": "kinetic_typo", "mood": "cinematic_dark", "music": "lofi_pulse", "theme": "dark_neon"},
+}
+
+
 def render_universal(
     job: dict[str, Any],
     voice_wav: Path,
@@ -507,19 +540,42 @@ def render_universal(
     sheet_jpg: Path,
     work_dir: Path,
 ) -> dict[str, Any]:
+    preset_slug = str(job.get("design_preset") or "").strip().lower()
+    if preset_slug in DESIGN_PRESETS:
+        p = DESIGN_PRESETS[preset_slug]
+        job = {
+            **job,
+            "video_mode": job.get("video_mode") or p["mode"],
+            "mood": job.get("mood") or p["mood"],
+            "music_style": job.get("music_style") or p["music"],
+            "theme": job.get("theme") or p["theme"],
+        }
+        if str(job.get("video_mode") or "") in ("", "claude_skills"):
+            job["video_mode"] = p["mode"]
     mode = str(job.get("video_mode") or "motion_cards").lower()
     if mode == "kinetic_typo":
-        return _render_kinetic_typo(job, voice_wav, timed_words, duration, out_mp4, poster_jpg, sheet_jpg)
+        meta = _render_kinetic_typo(job, voice_wav, timed_words, duration, out_mp4, poster_jpg, sheet_jpg)
+        if preset_slug:
+            meta["design_preset"] = preset_slug
+        return meta
     if mode == "chat_whatsapp":
-        return _render_chat_whatsapp(job, voice_wav, timed_words, duration, out_mp4, poster_jpg, sheet_jpg)
+        meta = _render_chat_whatsapp(job, voice_wav, timed_words, duration, out_mp4, poster_jpg, sheet_jpg)
+        if preset_slug:
+            meta["design_preset"] = preset_slug
+        return meta
     if mode in ("ai_story_cinema", "ai_video_api", "stock_broll"):
-        # For ai_video_api/stock_broll, try external video clip first; fall back cleanly to AI cinema images + Ken Burns
-        return _render_ai_cinema(job, voice_wav, timed_words, duration, out_mp4, poster_jpg, sheet_jpg, work_dir)
+        meta = _render_ai_cinema(job, voice_wav, timed_words, duration, out_mp4, poster_jpg, sheet_jpg, work_dir)
+        if preset_slug:
+            meta["design_preset"] = preset_slug
+        return meta
     if mode == "claude_skills" and skills_bridge.skills_root():
-        # Optional native claude-animation-skills clip probe before fallback
         meta = render_short.render_video(job, voice_wav, timed_words, duration, out_mp4, poster_jpg, sheet_jpg)
         meta["mode"] = "claude_skills+motion_cards"
+        if preset_slug:
+            meta["design_preset"] = preset_slug
         return meta
     meta = render_short.render_video(job, voice_wav, timed_words, duration, out_mp4, poster_jpg, sheet_jpg)
     meta["mode"] = "motion_cards"
+    if preset_slug:
+        meta["design_preset"] = preset_slug
     return meta

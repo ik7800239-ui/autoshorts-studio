@@ -82,6 +82,11 @@
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           <span>Chat Studio</span>
         </button>
+        <button type="button" class="sb-item" data-pane="designs">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Designs</span>
+          <span class="sb-pill">30+</span>
+        </button>
         <button type="button" class="sb-item" data-pane="agents">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 10h8M8 14h5"/></svg>
           <span>4 Agents</span>
@@ -172,6 +177,10 @@
 
         <div class="composer-wrap">
           <form id="chatForm" class="composer">
+            <div id="activeDesignBar" class="design-chip hidden">
+              <span id="activeDesignText">Design</span>
+              <button type="button" id="clearDesignBtn" aria-label="Clear design">×</button>
+            </div>
             <input id="chatInput" type="text" placeholder="Ask AutoShorts to create a video, change schedule, or switch provider…" autocomplete="off" />
             <div class="composer-bottom">
               <div class="composer-pills">
@@ -214,6 +223,32 @@
             </div>
           </form>
           <div class="composer-hint">AutoShorts runs on external cloud workers · PC off ho tab bhi scheduled videos bante hain.</div>
+        </div>
+      </section>
+
+      <!-- PANE: PRE-BUILT VIDEO DESIGN GALLERY (MIT REPOS + NATIVE) -->
+      <section id="pane-designs" class="pane page-pane">
+        <div class="page-inner">
+          <div class="page-head">
+            <h2>Pre-Built Video Designs (30+ Ready Styles)</h2>
+            <p>Kisi bhi promo, animation ya story design par <strong>Use Design</strong> dabao — automatic style, mood &amp; music Chat Studio mein lock ho jayega.</p>
+          </div>
+          <div class="filter-row" id="designFilterRow">
+            <button type="button" class="filter-pill active" data-cat="all">All</button>
+            <button type="button" class="filter-pill" data-cat="promo">Promo / Launch (10)</button>
+            <button type="button" class="filter-pill" data-cat="animation">Animation (15)</button>
+            <button type="button" class="filter-pill" data-cat="native">Native Core (5)</button>
+          </div>
+          <div id="designsGrid" class="designs-grid"></div>
+          <div class="surface-card" style="margin-top:22px">
+            <div class="row-between">
+              <div>
+                <h3 style="margin:0 0 4px">809+ Open-Source Video Skills Directory</h3>
+                <p class="item-desc">Aur naye promo / Remotion / HyperFrames templates browse karne ke liye security-graded catalog kholo.</p>
+              </div>
+              <a class="btn-tonal" href="https://github.com/zhuyansen/awesome-claude-video-skills" target="_blank" rel="noopener">Open Awesome Catalog ↗</a>
+            </div>
+          </div>
         </div>
       </section>
 
