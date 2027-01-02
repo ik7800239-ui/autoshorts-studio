@@ -1,15 +1,17 @@
-import { cors, dispatchWorker, json, readBody, requireUser, sbFetch } from "./_lib/core.js";
+import { cors, dispatchWorker, isSafePublicUrl, json, readBody, requireUser } from "./_lib/core.js";
+
+const ACTIONS_URL = "https://github.com/ik7800239-ui/autoshorts-studio/actions/workflows/daily_pipeline.yml";
 
 const TOOL_DECLARATIONS = [
   {
     type: "function",
     function: {
       name: "create_video_job",
-      description: "Queue and trigger the 4-Agent pipeline to generate a new vertical Short/Reel.",
+      description: "Trigger the external GitHub Actions 4-agent cloud worker to render a new 9:16 vertical Short/Reel.",
       parameters: {
         type: "object",
         properties: {
-          topic: { type: "string", description: "Topic or GitHub repo URL" },
+          topic: { type: "string", description: "Story topic, idea, or GitHub repo URL" },
           video_mode: { type: "string", enum: ["motion_cards", "ai_story_cinema", "chat_whatsapp", "stock_broll", "ai_video_api", "claude_skills"] },
           mood: { type: "string", enum: ["cinematic_dark", "horror_dark", "cinematic_gold", "neon_cyber", "warm_story"] },
           lang: { type: "string", enum: ["auto", "hi", "en"] },
@@ -25,7 +27,7 @@ const TOOL_DECLARATIONS = [
     type: "function",
     function: {
       name: "set_schedule",
-      description: "Create or update a daily recurring IST schedule for the 4-agent pipeline.",
+      description: "Create a daily recurring IST schedule in the signed-in user's workspace.",
       parameters: {
         type: "object",
         properties: {
@@ -34,7 +36,6 @@ const TOOL_DECLARATIONS = [
           upload_mode: { type: "string", enum: ["preview_approve", "auto_upload", "scheduled_auto"] },
           platforms: { type: "array", items: { type: "string" } },
           lang: { type: "string", enum: ["auto", "hi", "en"] },
-          enabled: { type: "boolean" },
         },
         required: ["time_ist"],
       },
@@ -44,11 +45,11 @@ const TOOL_DECLARATIONS = [
     type: "function",
     function: {
       name: "set_agent_provider",
-      description: "Switch which model/provider a specific agent uses.",
+      description: "Switch which model ID a specific pipeline agent uses.",
       parameters: {
         type: "object",
         properties: {
-          agent_key: { type: "string", enum: ["chat", "research", "script_qa", "video_builder", "upload"] },
+          agent_key: { type: "string", enum: ["research", "script_qa", "video_builder", "upload"] },
           model_id: { type: "string" },
         },
         required: ["agent_key", "model_id"],
@@ -58,103 +59,23 @@ const TOOL_DECLARATIONS = [
   {
     type: "function",
     function: {
-      name: "get_status",
-      description: "Get user's latest jobs, schedules, and agent configurations.",
+      name: "show_latest_video",
+      description: "Show the sample/latest rendered video preview card inline in chat.",
       parameters: { type: "object", properties: {} },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: "approve_upload",
-      description: "Approve a rendered job and trigger Agent 4 multi-platform upload.",
-      parameters: {
-        type: "object",
-        properties: {
-          job_id: { type: "string" },
-          platforms: { type: "array", items: { type: "string" } },
-        },
-        required: ["job_id"],
-      },
     },
   },
 ];
 
-async function executeTool(user, name, args) {
-  if (name === "create_video_job") {
-    const jobRows = await sbFetch("jobs", {
-      method: "POST",
-      token: user.access_token,
-      prefer: "return=representation",
-      body: {
-        user_id: user.id,
-        topic: args.topic || "",
-        lang: args.lang || "auto",
-        theme: args.theme || "auto",
-        platforms: args.platforms || ["youtube"],
-        upload_mode: args.upload_mode || "preview_approve",
-        status: "queued",
-        progress: 5,
-      },
-    });
-    const job = Array.isArray(jobRows) ? jobRows[0] : jobRows;
-    const disp = await dispatchWorker({
-      lang: job.lang,
-      theme: job.theme,
-      video_mode: args.video_mode || "motion_cards",
-      mood: args.mood || "cinematic_dark",
-      topic_override: job.topic,
-      platforms: (job.platforms || ["youtube"]).join(","),
-      upload_mode: job.upload_mode || "preview_approve",
-      privacy: job.upload_mode === "auto_upload" ? "public" : "unlisted",
-      dry_run: job.upload_mode === "preview_approve",
-    });
-    return { job, dispatched: disp };
-  }
-  if (name === "set_schedule") {
-    const rows = await sbFetch("schedules", {
-      method: "POST",
-      token: user.access_token,
-      prefer: "return=representation",
-      body: {
-        user_id: user.id,
-        name: args.name || "Chat Scheduled Short",
-        time_ist: args.time_ist,
-        lang: args.lang || "auto",
-        platforms: args.platforms || ["youtube"],
-        upload_mode: args.upload_mode || "preview_approve",
-        enabled: args.enabled !== false,
-      },
-    });
-    return { schedule: Array.isArray(rows) ? rows[0] : rows };
-  }
-  if (name === "set_agent_provider") {
-    const rows = await sbFetch(`agents?user_id=eq.${user.id}&agent_key=eq.${encodeURIComponent(args.agent_key)}`, {
-      method: "PATCH",
-      token: user.access_token,
-      prefer: "return=representation",
-      body: { model_id: args.model_id, updated_at: new Date().toISOString() },
-    });
-    return { agent: Array.isArray(rows) ? rows[0] : rows };
-  }
-  if (name === "approve_upload") {
-    const rows = await sbFetch(`jobs?id=eq.${encodeURIComponent(args.job_id)}&user_id=eq.${user.id}`, {
-      method: "PATCH",
-      token: user.access_token,
-      prefer: "return=representation",
-      body: { status: "uploading", platforms: args.platforms || ["youtube"], updated_at: new Date().toISOString() },
-    });
-    return { approved: Array.isArray(rows) ? rows[0] : rows };
-  }
-  if (name === "get_status") {
-    const [jobs, schedules, agents] = await Promise.all([
-      sbFetch(`jobs?user_id=eq.${user.id}&order=created_at.desc&limit=5`, { token: user.access_token }),
-      sbFetch(`schedules?user_id=eq.${user.id}&order=created_at.desc&limit=10`, { token: user.access_token }),
-      sbFetch(`agents?user_id=eq.${user.id}&order=agent_key.asc`, { token: user.access_token }),
-    ]);
-    return { jobs, schedules, agents };
-  }
-  return { error: `Unknown tool: ${name}` };
+async function callUpstreamChat(endpoint, apiKey, payload) {
+  return fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(25000),
+  });
 }
 
 export default async function handler(req, res) {
@@ -163,66 +84,149 @@ export default async function handler(req, res) {
     return res.status(204).end();
   }
   if (req.method !== "POST") return json(res, 405, { ok: false, error: "POST only" });
+
   const user = await requireUser(req);
-  if (!user) return json(res, 401, { ok: false, error: "Supabase login required." });
+  if (!user) {
+    return json(res, 401, { ok: false, error: "AUTH_REQUIRED", reply: "Please sign in with Google or Email first." });
+  }
 
   try {
     const body = await readBody(req);
     const message = String(body.message || "").trim();
     if (!message) return json(res, 400, { ok: false, error: "Empty message." });
 
-    await sbFetch("chat_messages", {
-      method: "POST",
-      token: user.access_token,
-      body: { user_id: user.id, role: "user", content: message },
-    });
+    const prov = body.provider || {};
+    const apiKey = String(prov.api_key || "").trim();
+    const baseUrl = String(prov.base_url || "").trim().replace(/\/$/, "");
+    const modelId = String(prov.model_id || "").trim();
 
-    const gemKeys = String(process.env.GEMINI_API_KEYS || "").split(",").map((s) => s.trim()).filter(Boolean);
-    if (!gemKeys.length) {
-      return json(res, 200, {
-        ok: true,
-        reply: "Server GEMINI_API_KEYS not configured yet — add it in Vercel Env Vars to enable live tool-calling chat.",
-        tool_calls: [],
+    if (!apiKey || !baseUrl || !modelId) {
+      return json(res, 400, {
+        ok: false,
+        error: "API_KEY_REQUIRED",
+        reply: "Aapke account mein abhi koi AI API key set nahi hai. Pehle AI Providers mein apni API key add karo.",
       });
     }
 
-    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${gemKeys[0]}`,
-      },
-      body: JSON.stringify({
-        model: "gemini-3.5-flash-lite",
-        messages: [
-          {
-            role: "system",
-            content:
-              "You are AutoShorts Studio v2 Chat Controller. Respond concisely in Hinglish. Use tools whenever the user wants to create a video, set a schedule, switch an agent model/provider, check status, or approve/upload a job.",
-          },
-          { role: "user", content: message },
-        ],
-        tools: TOOL_DECLARATIONS,
-        tool_choice: "auto",
-      }),
-    });
-    const data = await r.json();
-    const choice = data.choices?.[0]?.message || {};
-    const called = [];
-    for (const tc of choice.tool_calls || []) {
-      const fnName = tc.function?.name;
-      const fnArgs = JSON.parse(tc.function?.arguments || "{}");
-      const result = await executeTool(user, fnName, fnArgs);
-      called.push({ name: fnName, args: fnArgs, result });
+    if (!isSafePublicUrl(baseUrl)) {
+      return json(res, 400, {
+        ok: false,
+        error: "INVALID_BASE_URL",
+        reply: "Sirf valid public https:// AI provider base URL allow hai.",
+      });
     }
-    const reply = choice.content || (called.length ? `Done! Executed: ${called.map((c) => c.name).join(", ")}` : "Samajh gaya!");
-    await sbFetch("chat_messages", {
-      method: "POST",
-      token: user.access_token,
-      body: { user_id: user.id, role: "assistant", content: reply, tool_calls: called },
+
+    const endpoint = baseUrl.endsWith("/chat/completions") ? baseUrl : `${baseUrl}/chat/completions`;
+    const hist = Array.isArray(body.history)
+      ? body.history
+          .slice(-8)
+          .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+          .map((m) => ({ role: m.role, content: m.content.slice(0, 1200) }))
+      : [];
+
+    const sysPrompt = [
+      "You are AutoShorts Studio AI Controller. Reply concisely in Hinglish (Hindi in Roman script mixed with clean English terms).",
+      `Signed-in user ID is isolated. Active video_mode="${String(body.video_mode || "motion_cards")}", mood="${String(body.mood || "cinematic_dark")}".`,
+      "Use tools whenever the user asks to create/render a video, set a schedule, change an agent model, or preview the latest/sample video.",
+      "Never pretend a cloud video finished rendering immediately — report truthfully whether dispatch succeeded or needs manual GitHub Actions trigger.",
+      body.state_summary ? `Workspace summary: ${String(body.state_summary).slice(0, 500)}` : "",
+    ].filter(Boolean).join(" ");
+
+    const basePayload = {
+      model: modelId,
+      messages: [
+        { role: "system", content: sysPrompt },
+        ...hist,
+        { role: "user", content: message.slice(0, 2500) },
+      ],
+    };
+
+    let upstream = await callUpstreamChat(endpoint, apiKey, {
+      ...basePayload,
+      tools: TOOL_DECLARATIONS,
+      tool_choice: "auto",
     });
-    return json(res, 200, { ok: true, reply, tool_calls: called });
+
+    // Some OpenAI-compatible models/providers reject `tools` — retry cleanly without tools
+    if (!upstream.ok && upstream.status === 400) {
+      const errPeek = await upstream.text();
+      if (/tool|function/i.test(errPeek)) {
+        upstream = await callUpstreamChat(endpoint, apiKey, basePayload);
+      } else {
+        return json(res, 502, {
+          ok: false,
+          error: "UPSTREAM_ERROR",
+          status: upstream.status,
+          reply: `Provider error (HTTP ${upstream.status}): ${errPeek.slice(0, 220)}`,
+        });
+      }
+    }
+
+    if (!upstream.ok) {
+      const errTxt = await upstream.text();
+      return json(res, 502, {
+        ok: false,
+        error: "UPSTREAM_ERROR",
+        status: upstream.status,
+        reply: `Provider error (HTTP ${upstream.status}): ${errTxt.slice(0, 220)}`,
+      });
+    }
+
+    const data = await upstream.json();
+    const choice = data?.choices?.[0]?.message || {};
+    const called = [];
+    let dispatchResult = null;
+
+    for (const tc of choice.tool_calls || []) {
+      const fnName = tc?.function?.name || "";
+      let fnArgs = {};
+      try {
+        fnArgs = JSON.parse(tc?.function?.arguments || "{}");
+      } catch {}
+
+      if (fnName === "create_video_job") {
+        const inputs = {
+          lang: String(fnArgs.lang || "auto"),
+          theme: String(fnArgs.theme || "auto"),
+          video_mode: String(fnArgs.video_mode || body.video_mode || "motion_cards"),
+          mood: String(fnArgs.mood || body.mood || "cinematic_dark"),
+          topic_override: String(fnArgs.topic || "").slice(0, 300),
+          platforms: Array.isArray(fnArgs.platforms) && fnArgs.platforms.length ? fnArgs.platforms.join(",") : "youtube",
+          upload_mode: String(fnArgs.upload_mode || "preview_approve"),
+          privacy: fnArgs.upload_mode === "auto_upload" ? "public" : "unlisted",
+          dry_run: fnArgs.upload_mode === "preview_approve" ? "true" : "false",
+        };
+        dispatchResult = await dispatchWorker(inputs);
+        called.push({ name: fnName, args: fnArgs, result: dispatchResult });
+      } else if (fnName === "set_schedule" || fnName === "set_agent_provider" || fnName === "show_latest_video") {
+        called.push({ name: fnName, args: fnArgs, result: { apply_on_client: true } });
+      }
+    }
+
+    let reply = String(choice.content || "").trim();
+    if (!reply && called.length) {
+      const jobCall = called.find((c) => c.name === "create_video_job");
+      if (jobCall) {
+        if (dispatchResult?.ok) {
+          reply = `Cloud render **GitHub Actions** par start ho gaya hai! (${jobCall.args.video_mode || body.video_mode}, mood: ${jobCall.args.mood || body.mood}).`;
+        } else {
+          reply = `Video job ready hai, par Vercel par \`GITHUB_DISPATCH_TOKEN\` set na hone se auto-trigger skip hua. Niche **Open GitHub Actions** button se 1-click run kar sakte ho.`;
+        }
+      } else {
+        reply = `Done! Executed: ${called.map((c) => c.name).join(", ")}`;
+      }
+    }
+    if (!reply) reply = "Samajh gaya!";
+
+    return json(res, 200, {
+      ok: true,
+      uid: user.uid,
+      model: modelId,
+      reply,
+      tool_calls: called,
+      actions_url: ACTIONS_URL,
+    });
   } catch (err) {
-    return json(res, 500, { ok: false, error: String(err.message || err) });
+    return json(res, 500, { ok: false, error: "SERVER_ERROR", reply: String(err.message || err).slice(0, 220) });
   }
 }

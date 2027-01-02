@@ -15,7 +15,7 @@ window.AUTOSHORTS_CONFIG = {
   metaAppId: "",
   tiktokClientKey: "",
   apiBaseUrl: location.hostname.endsWith("github.io")
-    ? "https://autoshorts-studio-ik7800239-ui.vercel.app"
+    ? "https://autoshorts-studio-ochre.vercel.app"
     : "",
   githubRepo: "ik7800239-ui/autoshorts-studio",
 };

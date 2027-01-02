@@ -58,6 +58,22 @@ export function maskSecret(plain) {
   return `${s.slice(0, 3)}••••${s.slice(-4)}`;
 }
 
+const DEFAULT_FIREBASE_WEB_API_KEY = "AIzaSyAvi8s3pYW1VkzJvdOwmsp1sjk9dGLSP5s";
+
+export function isSafePublicUrl(rawUrl) {
+  try {
+    const u = new URL(String(rawUrl || "").trim());
+    if (u.protocol !== "https:" && u.protocol !== "http:") return false;
+    const host = u.hostname.toLowerCase();
+    if (!host || host === "localhost" || host === "0.0.0.0" || host === "::1" || host.endsWith(".local") || host.endsWith(".internal")) return false;
+    if (/^(127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(host)) return false;
+    if (/^172\.(1[6-9]|2\d|3[01])\./.test(host)) return false;
+    return u.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 export function supabaseReady() {
   return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY);
 }
@@ -65,8 +81,37 @@ export function supabaseReady() {
 export async function requireUser(req) {
   const auth = req.headers.authorization || "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
-  if (!token || !supabaseReady()) return null;
+  if (!token) return null;
 
+  // 1) Verify Firebase ID Token (jarvis-8381b) via Google Identity Toolkit
+  const fbKey = (process.env.FIREBASE_API_KEY || DEFAULT_FIREBASE_WEB_API_KEY).trim();
+  if (fbKey && token.split(".").length === 3) {
+    try {
+      const fr = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(fbKey)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken: token }),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (fr.ok) {
+        const fj = await fr.json();
+        const u = fj?.users?.[0];
+        if (u?.localId) {
+          return {
+            id: u.localId,
+            uid: u.localId,
+            email: u.email || "",
+            name: u.displayName || u.email || "User",
+            access_token: token,
+            auth_provider: "firebase",
+          };
+        }
+      }
+    } catch {}
+  }
+
+  // 2) Legacy Supabase JWT fallback (only when configured)
+  if (!supabaseReady()) return null;
   const base = process.env.SUPABASE_URL.replace(/\/$/, "");
   const r = await fetch(`${base}/auth/v1/user`, {
     headers: {
@@ -76,7 +121,7 @@ export async function requireUser(req) {
   });
   if (!r.ok) return null;
   const user = await r.json();
-  return user && user.id ? { ...user, access_token: token } : null;
+  return user && user.id ? { ...user, uid: user.id, access_token: token, auth_provider: "supabase" } : null;
 }
 
 export async function sbFetch(path, { method = "GET", token = "", service = false, body = null, prefer = "" } = {}) {

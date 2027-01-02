@@ -8,8 +8,8 @@
   const DEFAULT_GOOGLE_CID = CFG.googleOAuthClientId || "";
   const DEFAULT_META_ID = CFG.metaAppId || "";
   const DEFAULT_TIKTOK_KEY = CFG.tiktokClientKey || "";
-  const LOCAL_KEY = "autoshorts_v4_state";
-  const SESSION_KEY = "autoshorts_v4_pass_session";
+  const SESSION_KEY = "autoshorts_v5_pass_session";
+  const ACTIONS_URL = `https://github.com/${CFG.githubRepo || "ik7800239-ui/autoshorts-studio"}/actions/workflows/daily_pipeline.yml`;
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -71,14 +71,74 @@
   let fbDb = null;
   let currentUser = null;
   let latestVideo = null;
+  let chatHistory = [];
   const platTokens = { youtube: "", gdrive: "", instagram: "", facebook: "", tiktok: "" };
-  const PLAT_ID_KEYS = {
-    youtube: "as_cid_youtube",
-    gdrive: "as_cid_gdrive",
-    instagram: "as_cid_instagram",
-    facebook: "as_cid_facebook",
-    tiktok: "as_cid_tiktok",
+
+  function activeUid() {
+    return currentUser?.uid || "anon";
+  }
+  const stateKey = (uid = activeUid()) => `as_v5_state_${uid}`;
+  const keysKey = (uid = activeUid()) => `as_v5_keys_${uid}`;
+  const chatKey = (uid = activeUid()) => `as_v5_chat_${uid}`;
+  const platCidKey = (k, uid = activeUid()) => `as_v5_cid_${uid}_${k}`;
+  const PLAT_DEFAULTS = {
+    youtube: DEFAULT_GOOGLE_CID,
+    gdrive: DEFAULT_GOOGLE_CID,
+    instagram: DEFAULT_META_ID,
+    facebook: DEFAULT_META_ID,
+    tiktok: DEFAULT_TIKTOK_KEY,
   };
+
+  function maskKey(k) {
+    const s = String(k || "").trim();
+    if (!s) return "";
+    if (s.length <= 8) return "••••";
+    return `${s.slice(0, 3)}••••${s.slice(-4)}`;
+  }
+
+  function loadKeys() {
+    if (!currentUser?.uid) return { activeId: "", items: [] };
+    try {
+      const parsed = JSON.parse(localStorage.getItem(keysKey()) || "null");
+      if (parsed && Array.isArray(parsed.items)) return parsed;
+    } catch {}
+    return { activeId: "", items: [] };
+  }
+
+  function saveKeys(store) {
+    if (!currentUser?.uid) return;
+    localStorage.setItem(keysKey(), JSON.stringify(store));
+  }
+
+  function getActiveProvider() {
+    const ks = loadKeys();
+    if (!ks.items.length) return null;
+    return ks.items.find((x) => x.id === ks.activeId) || ks.items[0];
+  }
+
+  async function getFirebaseIdToken() {
+    if (fbAuth && fbAuth.currentUser) {
+      return fbAuth.currentUser.getIdToken();
+    }
+    return "";
+  }
+
+  function wipeSessionUI() {
+    Object.keys(platTokens).forEach((k) => { platTokens[k] = ""; });
+    chatHistory = [];
+    latestVideo = null;
+    ["messagesList", "agentsGrid", "savedProvidersList", "platformsGrid", "schedulesList", "libraryGrid"].forEach((id) => {
+      const el = $(id);
+      if (el) el.innerHTML = "";
+    });
+    ["cpName", "cpModel", "cpBaseUrl", "cpKey", "cpStatus", "platGlobalStatus"].forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      if ("value" in el) el.value = "";
+      else el.textContent = "";
+    });
+    $("welcomeHero")?.classList.remove("hidden");
+  }
 
   const defaultState = () => ({
     agents: [
@@ -93,13 +153,32 @@
   });
 
   function loadState() {
-    try { return JSON.parse(localStorage.getItem(LOCAL_KEY) || "null") || defaultState(); }
+    if (!currentUser?.uid) return defaultState();
+    try { return JSON.parse(localStorage.getItem(stateKey()) || "null") || defaultState(); }
     catch { return defaultState(); }
   }
   function saveState(st) {
-    localStorage.setItem(LOCAL_KEY, JSON.stringify(st));
-    if (fbDb && currentUser?.uid) {
-      fbDb.ref(`autoshorts_users/${currentUser.uid}/state`).set(st).catch(() => {});
+    if (!currentUser?.uid) return;
+    // Strip any accidental key material before persisting/syncing to Firebase RTDB
+    const clean = { agents: st.agents || defaultState().agents, schedules: st.schedules || [] };
+    localStorage.setItem(stateKey(), JSON.stringify(clean));
+    if (fbDb && currentUser.uid !== "owner-local") {
+      fbDb.ref(`autoshorts_users/${currentUser.uid}/state`).set(clean).catch(() => {});
+    }
+  }
+  function loadChatHistory() {
+    if (!currentUser?.uid) return [];
+    try {
+      const parsed = JSON.parse(localStorage.getItem(chatKey()) || "[]");
+      return Array.isArray(parsed) ? parsed.slice(-30) : [];
+    } catch { return []; }
+  }
+  function saveChatHistory() {
+    if (!currentUser?.uid) return;
+    const trimmed = chatHistory.slice(-30);
+    localStorage.setItem(chatKey(), JSON.stringify(trimmed));
+    if (fbDb && currentUser.uid !== "owner-local") {
+      fbDb.ref(`autoshorts_users/${currentUser.uid}/chat`).set(trimmed).catch(() => {});
     }
   }
 
@@ -111,6 +190,7 @@
         fbDb = firebase.database();
         fbAuth.onAuthStateChanged(async (user) => {
           if (user) {
+            if (currentUser && currentUser.uid !== user.uid) wipeSessionUI();
             currentUser = {
               uid: user.uid,
               name: user.displayName || user.email?.split("@")[0] || "User",
@@ -118,13 +198,20 @@
               photo: user.photoURL || "",
             };
             try {
-              const snap = await fbDb.ref(`autoshorts_users/${user.uid}/state`).once("value");
-              if (snap.val()) localStorage.setItem(LOCAL_KEY, JSON.stringify(snap.val()));
+              const [stateSnap, chatSnap] = await Promise.all([
+                fbDb.ref(`autoshorts_users/${user.uid}/state`).once("value"),
+                fbDb.ref(`autoshorts_users/${user.uid}/chat`).once("value"),
+              ]);
+              if (stateSnap.val()) localStorage.setItem(stateKey(user.uid), JSON.stringify(stateSnap.val()));
+              if (Array.isArray(chatSnap.val())) localStorage.setItem(chatKey(user.uid), JSON.stringify(chatSnap.val()));
             } catch {}
             showApp();
           } else if (sessionStorage.getItem(SESSION_KEY) === "1") {
-            currentUser = { uid: "owner-local", name: "Studio Owner", sub: "Passcode session", photo: "" };
+            currentUser = { uid: "owner-local", name: "Studio Owner", sub: "Passcode session (local only)", photo: "" };
             showApp();
+          } else {
+            wipeSessionUI();
+            currentUser = null;
           }
         });
       }
@@ -159,9 +246,17 @@
     await loadLatestVideo();
     renderAgents();
     renderProviderBrands();
+    renderSavedProviders();
     renderPlatforms();
     renderSchedules();
     renderLibrary();
+    chatHistory = loadChatHistory();
+    $("messagesList").innerHTML = "";
+    if (chatHistory.length) {
+      chatHistory.forEach((m) => appendMsg(m.role, m.content, m.tools || [], null));
+    } else {
+      $("welcomeHero").classList.remove("hidden");
+    }
     searchCatalog("");
   }
 
@@ -211,6 +306,52 @@
     });
   }
 
+  function renderSavedProviders() {
+    const ks = loadKeys();
+    const countEl = $("savedKeyCount");
+    if (countEl) {
+      countEl.textContent = `${ks.items.length} saved`;
+      countEl.className = ks.items.length ? "pill-ok" : "pill-warn";
+    }
+    const box = $("savedProvidersList");
+    if (!box) return;
+    if (!ks.items.length) {
+      box.innerHTML = `<p class="item-desc">Abhi koi API key saved nahi hai. Neeche se provider select karke apni key add karo — uske bina Chat Studio locked rahega.</p>`;
+      return;
+    }
+    box.innerHTML = ks.items.map((p) => {
+      const active = p.id === (ks.activeId || ks.items[0].id);
+      const brandKey = (PROVIDER_BRANDS.find((b) => b.name.toLowerCase() === (p.name || "").toLowerCase()) || {}).key || "custom";
+      return `
+        <div class="saved-prov-row ${active ? "active" : ""}">
+          <div class="saved-prov-meta">
+            <div class="logo-box">${LOGOS[brandKey] || LOGOS.custom}</div>
+            <div>
+              <strong>${esc(p.name)} ${active ? '<span class="pill-ok">Active</span>' : ""}</strong>
+              <span>${esc(p.model_id)} · ${esc(maskKey(p.api_key))}</span>
+            </div>
+          </div>
+          <div class="auth-btn-row">
+            ${active ? "" : `<button type="button" class="btn-tonal use-prov-btn" data-id="${esc(p.id)}">Use active</button>`}
+            <button type="button" class="btn-outline del-prov-btn" data-id="${esc(p.id)}">Delete</button>
+          </div>
+        </div>`;
+    }).join("");
+    box.querySelectorAll(".use-prov-btn").forEach((b) => b.addEventListener("click", () => {
+      const cur = loadKeys();
+      cur.activeId = b.dataset.id;
+      saveKeys(cur);
+      renderSavedProviders();
+    }));
+    box.querySelectorAll(".del-prov-btn").forEach((b) => b.addEventListener("click", () => {
+      const cur = loadKeys();
+      cur.items = cur.items.filter((x) => x.id !== b.dataset.id);
+      if (cur.activeId === b.dataset.id) cur.activeId = cur.items[0]?.id || "";
+      saveKeys(cur);
+      renderSavedProviders();
+    }));
+  }
+
   function renderProviderBrands() {
     $("providerBrandGrid").innerHTML = PROVIDER_BRANDS.map((p) => `
       <button type="button" class="brand-card" data-key="${esc(p.key)}">
@@ -243,18 +384,10 @@
     });
   }
 
-  const PLAT_DEFAULTS = {
-    youtube: DEFAULT_GOOGLE_CID,
-    gdrive: DEFAULT_GOOGLE_CID,
-    instagram: DEFAULT_META_ID,
-    facebook: DEFAULT_META_ID,
-    tiktok: DEFAULT_TIKTOK_KEY,
-  };
-
   async function connectPlatform(key) {
     const st = $("platGlobalStatus");
     const inp = document.querySelector(`[data-plat-cid="${key}"]`);
-    const cid = ((inp ? inp.value : "") || localStorage.getItem(PLAT_ID_KEYS[key]) || PLAT_DEFAULTS[key] || "").trim();
+    const cid = ((inp ? inp.value : "") || localStorage.getItem(platCidKey(key)) || PLAT_DEFAULTS[key] || "").trim();
     if (!cid) {
       st.textContent = `${key} App ID abhi set nahi hai — neeche "Developer settings" mein ek baar add kar do.`;
       const fold = $("devOauthFold");
@@ -262,7 +395,7 @@
       inp?.focus();
       return;
     }
-    localStorage.setItem(PLAT_ID_KEYS[key], cid);
+    localStorage.setItem(platCidKey(key), cid);
 
     if (key === "youtube" || key === "gdrive") {
       const scope = key === "youtube"
@@ -328,7 +461,7 @@
     ];
     $("platformsGrid").innerHTML = items.map((p) => {
       const live = Boolean(platTokens[p.key]);
-      const configured = Boolean((localStorage.getItem(PLAT_ID_KEYS[p.key]) || p.def || "").trim());
+      const configured = Boolean((localStorage.getItem(platCidKey(p.key)) || p.def || "").trim());
       const badgeText = live ? "Connected" : (configured ? "Ready" : esc(p.idle));
       const badgeCls = live ? "pill-ok" : (configured ? "pill-ok" : "pill-warn");
       return `
@@ -347,7 +480,7 @@
     const devBox = $("devPlatFields");
     if (devBox) {
       devBox.innerHTML = items.map((p) => {
-        const val = localStorage.getItem(PLAT_ID_KEYS[p.key]) || p.def || "";
+        const val = localStorage.getItem(platCidKey(p.key)) || p.def || "";
         return `
           <div class="field">
             <label>${esc(p.name)} ID</label>
@@ -357,8 +490,8 @@
       devBox.querySelectorAll("[data-plat-cid]").forEach((inp) => {
         inp.addEventListener("change", () => {
           const v = inp.value.trim();
-          if (v) localStorage.setItem(PLAT_ID_KEYS[inp.dataset.platCid], v);
-          else localStorage.removeItem(PLAT_ID_KEYS[inp.dataset.platCid]);
+          if (v) localStorage.setItem(platCidKey(inp.dataset.platCid), v);
+          else localStorage.removeItem(platCidKey(inp.dataset.platCid));
           renderPlatforms();
         });
       });
@@ -447,7 +580,7 @@
     }
   }
 
-  function appendMsg(role, text, tools = [], video = null) {
+  function appendMsg(role, text, tools = [], video = null, extraHtml = "") {
     $("welcomeHero").classList.add("hidden");
     const row = document.createElement("div");
     row.className = `msg ${role}`;
@@ -458,7 +591,7 @@
         <div class="video-card">
           <video controls playsinline preload="metadata" poster="${esc(video.poster_web_path || "media/latest_poster.jpg")}" src="${esc(video.video_web_path || "media/latest_short.mp4")}"></video>
           <div class="vc-meta">
-            <div class="vc-title">${esc(video.title || "Latest AI Short")}</div>
+            <div class="vc-title">${esc(video.title || "Sample AI Short")}</div>
             <div class="muted-mono">${esc(video.voice_engine || "gemini-3.8-flash-tts")} · ${Number(video.duration || 0).toFixed(1)}s</div>
             <audio class="vc-audio" controls preload="metadata" src="${esc(video.audio_web_path || "media/latest_voice.mp3")}"></audio>
             <div class="vc-actions">
@@ -469,7 +602,11 @@
           </div>
         </div>`;
     }
-    row.innerHTML = `${toolHtml}<div class="bubble">${esc(text).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br/>")}${videoHtml}</div>`;
+    row.innerHTML = `${toolHtml}<div class="bubble">${esc(text).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\n/g, "<br/>")}${extraHtml}${videoHtml}</div>`;
+    row.querySelectorAll(".goto-providers-btn").forEach((b) => b.addEventListener("click", () => {
+      switchPane("providers");
+      $("cpKey")?.focus();
+    }));
     row.querySelectorAll(".sheet-btn").forEach((b) => b.addEventListener("click", () => $("sheetModal").classList.remove("hidden")));
     row.querySelectorAll(".approve-btn").forEach((b) => b.addEventListener("click", () => {
       if (!platTokens.youtube) {
@@ -483,29 +620,117 @@
     $("chatScroll").scrollTop = $("chatScroll").scrollHeight;
   }
 
-  function handleChat(text) {
+  function showKeyGateNotice() {
+    const html = `<div class="key-gate-card">
+      <div class="item-desc">Har Gmail account ki API keys alag aur private rehti hain. Chat aur agents use karne ke liye pehle <strong>AI Providers</strong> mein apni API key add karo (Gemini, Groq, OpenRouter, etc.).</div>
+      <div class="msg-action-row"><button type="button" class="btn-primary goto-providers-btn">Add API Key</button></div>
+    </div>`;
+    appendMsg("assistant", "Aapke account mein abhi koi **AI API key** nahi lagi hai.", ["api_key_required"], null, html);
+  }
+
+  async function handleChat(text) {
     appendMsg("user", text);
-    const low = text.toLowerCase();
-    if (/(latest|preview|video|dikhao|short|reel)/.test(low) && !/(banao|make|create|schedule)/.test(low)) {
-      appendMsg("assistant", "Ye raha tumhara latest rendered Short (`1080×1920`, emotional `gemini-3.8-flash-tts` voiceover):", ["get_status"], latestVideo);
-    } else if (/(schedule|timing|roz|\d{1,2}:\d{2})/.test(low)) {
-      const m = text.match(/(\d{1,2}:\d{2})/);
-      const time = m ? m[1].padStart(5, "0") : "19:30";
-      const plats = ["youtube"];
-      if (/insta|ig/.test(low)) plats.push("instagram");
-      if (/fb|facebook/.test(low)) plats.push("facebook");
-      if (/tiktok/.test(low)) plats.push("tiktok");
-      const cur = loadState();
-      cur.schedules.unshift({ id: `sch-${Date.now()}`, name: "Chat Schedule", time_ist: time, lang: /eng/.test(low) ? "en" : "hi", upload_mode: /auto/.test(low) ? "auto_upload" : "preview_approve", platforms: plats, enabled: true });
-      saveState(cur); renderSchedules();
-      appendMsg("assistant", `Schedule save ho gaya: **${time} IST** (${plats.join(", ")}). Menu → **Schedules** mein dekh sakte ho.`, ["set_schedule"]);
-    } else if (/(banao|make|create|horror|story|whatsapp|comedy)/.test(low)) {
-      const mode = /horror|story|cinema/.test(low) ? "ai_story_cinema" : /whatsapp|comedy/.test(low) ? "chat_whatsapp" : $("chatVideoMode").value;
-      $("chatVideoMode").value = mode;
-      appendMsg("assistant", `Job ready (**${mode}**, mood: **${$("chatMood").value}**). External cloud worker (GitHub Actions / Cloud Run) par render hota hai. Abhi latest preview neeche hai:`, ["create_video_job"], latestVideo);
-    } else {
-      const cur = loadState();
-      appendMsg("assistant", `Workspace ready: **4 Agents**, **${cur.schedules.filter((s) => s.enabled).length} active schedules**, Firebase project **jarvis-8381b**. Bol kar video banao, schedule set karo, ya ` + "**☰**" + ` se providers & platforms connect karo.`, ["get_status"]);
+    const activeProv = getActiveProvider();
+    if (!activeProv || !activeProv.api_key) {
+      showKeyGateNotice();
+      return;
+    }
+
+    const idToken = await getFirebaseIdToken();
+    if (!idToken) {
+      appendMsg("assistant", "Live AI chat ke liye **Google ya Email** se sign in karo (local passcode session server-verified nahi hota).", ["auth_required"]);
+      return;
+    }
+
+    chatHistory.push({ role: "user", content: text });
+    saveChatHistory();
+
+    const typingId = `typing-${Date.now()}`;
+    const waitEl = document.createElement("div");
+    waitEl.id = typingId;
+    waitEl.className = "msg assistant";
+    waitEl.innerHTML = `<div class="bubble"><span class="muted-mono">Thinking with ${esc(activeProv.name)} (${esc(activeProv.model_id)})…</span></div>`;
+    $("messagesList").appendChild(waitEl);
+    $("chatScroll").scrollTop = $("chatScroll").scrollHeight;
+
+    try {
+      const curState = loadState();
+      const summary = `${curState.agents.length} agents, ${curState.schedules.filter((s) => s.enabled).length} active schedules, YouTube connected=${Boolean(platTokens.youtube)}.`;
+      const r = await fetch(`${API_BASE}/api/chat`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          message: text,
+          provider: {
+            name: activeProv.name,
+            base_url: activeProv.base_url,
+            model_id: activeProv.model_id,
+            api_key: activeProv.api_key,
+          },
+          history: chatHistory.slice(-8, -1),
+          video_mode: $("chatVideoMode").value,
+          mood: $("chatMood").value,
+          state_summary: summary,
+        }),
+      });
+      const d = await r.json();
+      $(typingId)?.remove();
+
+      if (!r.ok || !d.ok) {
+        if (d.error === "API_KEY_REQUIRED") { showKeyGateNotice(); return; }
+        appendMsg("assistant", d.reply || d.error || `Request failed (HTTP ${r.status}).`, ["error"]);
+        return;
+      }
+
+      const calls = Array.isArray(d.tool_calls) ? d.tool_calls : [];
+      const toolNames = calls.map((c) => c.name);
+      let showVid = null;
+      let extraHtml = "";
+
+      for (const c of calls) {
+        if (c.name === "set_schedule" && c.args?.time_ist) {
+          const st = loadState();
+          st.schedules.unshift({
+            id: `sch-${Date.now()}`,
+            name: c.args.name || "Chat Schedule",
+            time_ist: c.args.time_ist,
+            lang: c.args.lang || "hi",
+            upload_mode: c.args.upload_mode || "preview_approve",
+            platforms: Array.isArray(c.args.platforms) && c.args.platforms.length ? c.args.platforms : ["youtube"],
+            enabled: true,
+          });
+          saveState(st);
+          renderSchedules();
+        } else if (c.name === "set_agent_provider" && c.args?.agent_key && c.args?.model_id) {
+          const st = loadState();
+          const hit = st.agents.find((x) => x.key === c.args.agent_key);
+          if (hit) {
+            hit.model = c.args.model_id;
+            saveState(st);
+            renderAgents();
+          }
+        } else if (c.name === "show_latest_video") {
+          showVid = latestVideo;
+        } else if (c.name === "create_video_job") {
+          const ok = Boolean(c.result?.ok);
+          const url = d.actions_url || ACTIONS_URL;
+          extraHtml += `<div class="msg-action-row">
+            <span class="${ok ? "pill-ok" : "pill-warn"}">${ok ? "GitHub Actions Triggered" : "Manual Trigger Ready"}</span>
+            <a class="btn-tonal" href="${esc(url)}" target="_blank" rel="noopener">Open GitHub Actions</a>
+          </div>`;
+        }
+      }
+
+      const reply = d.reply || "Done!";
+      chatHistory.push({ role: "assistant", content: reply, tools: toolNames });
+      saveChatHistory();
+      appendMsg("assistant", reply, toolNames, showVid, extraHtml);
+    } catch (err) {
+      $(typingId)?.remove();
+      appendMsg("assistant", `Network error: ${err.message}`, ["error"]);
     }
   }
 
@@ -562,6 +787,7 @@
     $("logoutBtn").addEventListener("click", async () => {
       sessionStorage.removeItem(SESSION_KEY);
       if (fbAuth && fbAuth.currentUser) await fbAuth.signOut().catch(() => {});
+      wipeSessionUI();
       currentUser = null;
       $("studioApp").classList.add("hidden");
       $("authGate").classList.remove("hidden");
@@ -582,6 +808,8 @@
     document.querySelectorAll(".sb-item").forEach((b) => b.addEventListener("click", () => switchPane(b.dataset.pane)));
 
     $("newChatBtn").addEventListener("click", () => {
+      chatHistory = [];
+      saveChatHistory();
       $("messagesList").innerHTML = "";
       $("welcomeHero").classList.remove("hidden");
       switchPane("chat");
@@ -605,9 +833,14 @@
     $("testProviderBtn").addEventListener("click", async () => {
       $("cpStatus").textContent = "Testing…";
       try {
+        const idToken = await getFirebaseIdToken();
+        if (!idToken) { $("cpStatus").textContent = "Sign in with Google/Email first to test via server."; return; }
         const r = await fetch(`${API_BASE}/api/providers?action=test`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${idToken}`,
+          },
           body: JSON.stringify({ base_url: $("cpBaseUrl").value.trim(), api_key: $("cpKey").value.trim(), model_id: $("cpModel").value.trim() }),
         });
         const d = await r.json();
@@ -616,7 +849,23 @@
     });
     $("customProviderForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      $("cpStatus").textContent = `Saved ${$("cpName").value.trim()} (${$("cpModel").value.trim()}). Add keys in server Vault/GH Secrets for cloud runs.`;
+      if (!currentUser?.uid) return;
+      const name = $("cpName").value.trim();
+      const base_url = $("cpBaseUrl").value.trim().replace(/\/$/, "");
+      const model_id = $("cpModel").value.trim();
+      const api_key = $("cpKey").value.trim();
+      if (!name || !base_url || !model_id || !api_key) {
+        $("cpStatus").textContent = "Provider name, Base URL, Model ID aur API Key sab zaroori hain.";
+        return;
+      }
+      const ks = loadKeys();
+      const id = `prov-${Date.now()}`;
+      ks.items.unshift({ id, name, base_url, model_id, api_key });
+      ks.activeId = id;
+      saveKeys(ks);
+      $("cpKey").value = "";
+      $("cpStatus").textContent = `Saved privately for ${currentUser.sub} (${maskKey(api_key)}) & set active!`;
+      renderSavedProviders();
     });
 
     $("scheduleForm").addEventListener("submit", (e) => {

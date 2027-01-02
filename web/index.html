@@ -221,15 +221,24 @@
           <div id="providerBrandGrid" class="brand-grid"></div>
 
           <div class="surface-card" style="margin-top:24px">
-            <h3>Add / Configure Custom Provider</h3>
+            <div class="row-between" style="margin-bottom:10px">
+              <h3>Your Saved API Keys (Private to this Gmail)</h3>
+              <span id="savedKeyCount" class="pill-warn">0 saved</span>
+            </div>
+            <p class="item-desc" style="margin-bottom:12px">Raw keys sirf is Gmail ke <code>uid</code>-scoped browser storage mein rehti hain — dusri Gmail login karne par bilkul nahi dikhti aur Firebase DB mein plaintext save nahi hoti.</p>
+            <div id="savedProvidersList" class="saved-list"></div>
+          </div>
+
+          <div class="surface-card" style="margin-top:20px">
+            <h3>Add / Configure AI Provider</h3>
             <form id="customProviderForm" class="form-grid">
-              <div class="field"><label for="cpName">Provider Name</label><input id="cpName" type="text" placeholder="e.g. Groq, OpenRouter, My API" required /></div>
-              <div class="field"><label for="cpModel">Model ID</label><input id="cpModel" type="text" placeholder="e.g. llama-3.3-70b-versatile" required /></div>
-              <div class="field wide"><label for="cpBaseUrl">API Base URL</label><input id="cpBaseUrl" type="url" placeholder="https://api.groq.com/openai/v1" required /></div>
-              <div class="field wide"><label for="cpKey">API Key (encrypted server-side when Vault connected)</label><input id="cpKey" type="password" placeholder="Paste API key…" autocomplete="off" /></div>
+              <div class="field"><label for="cpName">Provider Name</label><input id="cpName" type="text" placeholder="e.g. Google Gemini, Groq, OpenRouter" required /></div>
+              <div class="field"><label for="cpModel">Model ID</label><input id="cpModel" type="text" placeholder="e.g. gemini-3.5-flash-lite" required /></div>
+              <div class="field wide"><label for="cpBaseUrl">API Base URL</label><input id="cpBaseUrl" type="url" placeholder="https://generativelanguage.googleapis.com/v1beta/openai" required /></div>
+              <div class="field wide"><label for="cpKey">API Key (private to signed-in Gmail)</label><input id="cpKey" type="password" placeholder="Paste your own API key…" autocomplete="off" required /></div>
               <div class="field wide row-btns">
                 <button type="button" id="testProviderBtn" class="btn-tonal">Test connection</button>
-                <button type="submit" class="btn-primary">Save provider</button>
+                <button type="submit" class="btn-primary">Save &amp; Activate</button>
                 <span id="cpStatus" class="muted-mono"></span>
               </div>
             </form>

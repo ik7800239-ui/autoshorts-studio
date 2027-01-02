@@ -1,4 +1,4 @@
-import { cors, json, readBody, requireUser, sbFetch } from "./_lib/core.js";
+import { cors, dispatchWorker, json, readBody, requireUser, sbFetch, supabaseReady } from "./_lib/core.js";
 
 export default async function handler(req, res) {
   if (req.method === "OPTIONS") {
@@ -6,9 +6,45 @@ export default async function handler(req, res) {
     return res.status(204).end();
   }
   const user = await requireUser(req);
-  if (!user) return json(res, 401, { ok: false, error: "Supabase login required." });
+  if (!user) return json(res, 401, { ok: false, error: "Firebase Sign-In required." });
 
   try {
+    if (req.method === "POST") {
+      const body = await readBody(req);
+      if (body.action === "dispatch") {
+        const inp = body.inputs || {};
+        const dispatched = await dispatchWorker({
+          lang: String(inp.lang || "auto"),
+          theme: String(inp.theme || "auto"),
+          video_mode: String(inp.video_mode || "motion_cards"),
+          mood: String(inp.mood || "cinematic_dark"),
+          topic_override: String(inp.topic_override || ""),
+          platforms: String(inp.platforms || "youtube"),
+          upload_mode: String(inp.upload_mode || "preview_approve"),
+          privacy: inp.upload_mode === "auto_upload" ? "public" : "unlisted",
+          dry_run: inp.upload_mode === "preview_approve" ? "true" : "false",
+        });
+        return json(res, 200, {
+          ok: Boolean(dispatched.ok),
+          dispatched,
+          actions_url: "https://github.com/ik7800239-ui/autoshorts-studio/actions/workflows/daily_pipeline.yml",
+        });
+      }
+      return json(res, 400, { ok: false, error: "Unsupported POST action." });
+    }
+
+    if (!supabaseReady()) {
+      return json(res, 200, {
+        ok: true,
+        mode: "firebase_byok",
+        uid: user.uid,
+        actions_url: "https://github.com/ik7800239-ui/autoshorts-studio/actions",
+        jobs: [],
+        agents: [],
+        schedules: [],
+      });
+    }
+
     if (req.method === "GET") {
       const [jobs, agents, schedules] = await Promise.all([
         sbFetch(`jobs?user_id=eq.${user.id}&order=created_at.desc&limit=25`, { token: user.access_token }),

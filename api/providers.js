@@ -1,4 +1,4 @@
-import { cors, encryptSecret, json, maskSecret, readBody, requireUser, sbFetch } from "./_lib/core.js";
+import { cors, encryptSecret, isSafePublicUrl, json, maskSecret, readBody, requireUser, sbFetch, supabaseReady } from "./_lib/core.js";
 
 export default async function handler(req, res) {
   if (req.method === "OPTIONS") {
@@ -6,25 +6,17 @@ export default async function handler(req, res) {
     return res.status(204).end();
   }
   const user = await requireUser(req);
-  if (!user) return json(res, 401, { ok: false, error: "Supabase login required (Bearer JWT)." });
+  if (!user) return json(res, 401, { ok: false, error: "Firebase Sign-In required." });
 
   try {
     const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
-    if (req.method === "GET") {
-      const rows = await sbFetch(
-        `providers?user_id=eq.${user.id}&select=id,name,slug,base_url,model_id,provider_kind,api_key_hint,is_active,last_test_ok,updated_at&order=created_at.desc`,
-        { token: user.access_token }
-      );
-      return json(res, 200, { ok: true, providers: rows || [] });
-    }
-
     if (req.method === "POST" && url.searchParams.get("action") === "test") {
       const body = await readBody(req);
       const baseUrl = String(body.base_url || "").trim().replace(/\/$/, "");
       const apiKey = String(body.api_key || "").trim();
       const modelId = String(body.model_id || "").trim();
-      if (!baseUrl || !/^https?:\/\//i.test(baseUrl)) {
-        return json(res, 400, { ok: false, error: "Valid http(s) base_url required." });
+      if (!isSafePublicUrl(baseUrl)) {
+        return json(res, 400, { ok: false, error: "Valid public https:// base_url required." });
       }
       const modelsUrl = baseUrl.endsWith("/models") ? baseUrl : `${baseUrl}/models`;
       const headers = apiKey ? { Authorization: `Bearer ${apiKey}` } : {};
@@ -36,6 +28,23 @@ export default async function handler(req, res) {
         model_id: modelId,
         sample: text.slice(0, 260),
       });
+    }
+
+    if (!supabaseReady()) {
+      return json(res, 200, {
+        ok: true,
+        mode: "byok_local",
+        providers: [],
+        note: "API keys are stored privately per Gmail in your browser (uid-scoped).",
+      });
+    }
+
+    if (req.method === "GET") {
+      const rows = await sbFetch(
+        `providers?user_id=eq.${user.id}&select=id,name,slug,base_url,model_id,provider_kind,api_key_hint,is_active,last_test_ok,updated_at&order=created_at.desc`,
+        { token: user.access_token }
+      );
+      return json(res, 200, { ok: true, providers: rows || [] });
     }
 
     if (req.method === "POST") {
