@@ -1,7 +1,51 @@
 {
-  "updated_at": "2027-01-02T10:45:43.124350+00:00",
+  "updated_at": "2027-01-02T11:25:59.285811+00:00",
   "pipeline_status": "AWAITING_APPROVAL",
   "videos": [
+    {
+      "job_id": "20270102_112528_hi_bangy",
+      "title": "Build Apps Fast With This AI Tool! 🤖 #shorts",
+      "lang": "hi",
+      "theme": "dark_neon",
+      "status": "awaiting_approval",
+      "upload_mode": "preview_approve",
+      "platforms": {
+        "youtube": {
+          "ok": false,
+          "skipped": true,
+          "reason": "awaiting_approval / dry_run"
+        }
+      },
+      "repo": "bangy",
+      "stars": 0,
+      "url": "https://github.com/topics/ai-agents",
+      "emotion_mood": "Energetic & Excited",
+      "qa_report": {
+        "qa_passed": true,
+        "hook_score": 92,
+        "policy_notes": "Clean, original educational tech content",
+        "seo_title_yt": "Build Apps Fast With This AI Tool! 🤖 #shorts",
+        "caption_ig_fb": "Coding just got 10x easier with this incredible new AI tool! Check it out before it blows up. #AItools #Coding #TechTrends #SoftwareEngineering #Developer",
+        "caption_tiktok": "The ultimate AI tool for coding 🚀 #AI #Developer #Tech #CodingLife",
+        "thumbnail_headline": "BUILD APPS FAST",
+        "refined_voice_script": "Wait, kya aapne bangy ke baare mein suna hai? [excited] Yeh ek next-level AI tool hai jo coding ko bilkul effortless bana deta hai. [chuckles] Bas ek simple command dalo aur dekho magic. [pause] GitHub par trending hai, toh ise bilkul miss mat karna! [whisper] Abhi try karo.",
+        "model_used": "gemini-3.5-flash-lite",
+        "flagged_terms": []
+      },
+      "voice_engine": "gemini-3.8-flash-tts",
+      "duration": 46.03,
+      "voice_script": "Wait, kya aapne bangy ke baare mein suna hai? [excited] Yeh ek next-level AI tool hai jo coding ko bilkul effortless bana deta hai. [chuckles] Bas ek simple command dalo aur dekho magic. [pause] GitHub par trending hai, toh ise bilkul miss mat karna! [whisper] Abhi try karo.",
+      "created_at": "2027-01-02T11:25:28.134137+00:00",
+      "video_web_path": "media/latest_short.mp4",
+      "poster_web_path": "media/latest_poster.jpg",
+      "audio_web_path": "media/latest_voice.wav",
+      "youtube": {
+        "ok": false,
+        "skipped": true,
+        "reason": "awaiting_approval / dry_run"
+      },
+      "drive_url": ""
+    },
     {
       "job_id": "20270102_104501_en_autoshorts-studio-ai-pow",
       "title": "Generate AI Shorts in Seconds! 🚀 #shorts",
