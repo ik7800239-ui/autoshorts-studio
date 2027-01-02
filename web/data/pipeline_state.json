@@ -1,7 +1,51 @@
 {
-  "updated_at": "2027-01-01T15:16:39.174151+00:00",
+  "updated_at": "2027-01-02T09:28:18.666153+00:00",
   "pipeline_status": "AWAITING_APPROVAL",
   "videos": [
+    {
+      "job_id": "20270102_092742_hi_ask-hn-what-tools-are-yo",
+      "title": "Stop AI Vendor Lock-in! 🔒 #shorts",
+      "lang": "hi",
+      "theme": "dark_neon",
+      "status": "awaiting_approval",
+      "upload_mode": "preview_approve",
+      "platforms": {
+        "youtube": {
+          "ok": false,
+          "skipped": true,
+          "reason": "awaiting_approval / dry_run"
+        }
+      },
+      "repo": "Ask HN: What tools are you using to avoid AI loc",
+      "stars": 530,
+      "url": "https://news.ycombinator.com/item?id=51147014",
+      "emotion_mood": "Energetic & Serious",
+      "qa_report": {
+        "qa_passed": true,
+        "hook_score": 95,
+        "policy_notes": "Clean, original educational tech content",
+        "seo_title_yt": "Stop AI Vendor Lock-in! 🔒 #shorts",
+        "caption_ig_fb": "Are you trapped by your AI provider? 530 developers on Hacker News are fighting back by switching to portable, open-source stacks. Own your tech! \n\n#ArtificialIntelligence #OpenSource #TechTrends #SoftwareEngineer #Developer",
+        "caption_tiktok": "Stop AI vendor lock-in before it breaks your app! 530 upvotes on HN. #coding #AI #developer #tech",
+        "thumbnail_headline": "ESCAPE AI LOCK-IN",
+        "refined_voice_script": "Are you terrified of AI vendor lock-in? [serious] Seriously, what happens if your main model changes its API or crashes tomorrow? The Hacker News community is talking about this with 530 upvotes right now. [chuckles] Developers are ditching proprietary black boxes for open-source alternatives. [pause] Whether you self-host or use middleware to stay model-agnostic, own your stack. [excited] Stop being a product, and start being an architect!",
+        "model_used": "gemini-3.5-flash-lite",
+        "flagged_terms": []
+      },
+      "voice_engine": "gemini-3.8-flash-tts",
+      "duration": 42.81,
+      "voice_script": "Are you terrified of AI vendor lock-in? [serious] Seriously, what happens if your main model changes its API or crashes tomorrow? The Hacker News community is talking about this with 530 upvotes right now. [chuckles] Developers are ditching proprietary black boxes for open-source alternatives. [pause] Whether you self-host or use middleware to stay model-agnostic, own your stack. [excited] Stop being a product, and start being an architect!",
+      "created_at": "2027-01-02T09:27:42.350534+00:00",
+      "video_web_path": "media/latest_short.mp4",
+      "poster_web_path": "media/latest_poster.jpg",
+      "audio_web_path": "media/latest_voice.wav",
+      "youtube": {
+        "ok": false,
+        "skipped": true,
+        "reason": "awaiting_approval / dry_run"
+      },
+      "drive_url": ""
+    },
     {
       "job_id": "20270101_151509_hi_haunted-abandoned-railwa",
       "title": "India's Scariest AI Ghost Train Mystery! 👻 #shorts",
