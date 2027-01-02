@@ -127,7 +127,7 @@
     Object.keys(platTokens).forEach((k) => { platTokens[k] = ""; });
     chatHistory = [];
     latestVideo = null;
-    ["messagesList", "agentsGrid", "savedProvidersList", "platformsGrid", "schedulesList", "libraryGrid"].forEach((id) => {
+    ["messagesList", "agentsGrid", "savedProvidersList", "platformsGrid", "channelRulesList", "schedulesList", "libraryGrid"].forEach((id) => {
       const el = $(id);
       if (el) el.innerHTML = "";
     });
@@ -147,6 +147,7 @@
       { key: "video_builder", name: "Agent 3 · Video & Voice", brand: "gemini", model: "gemini-3.8-flash-tts", desc: "Emotional TTS + 1080×1920 MP4 + R2/Drive." },
       { key: "upload", name: "Agent 4 · Upload", brand: "youtube", model: "oauth-router", desc: "YouTube Shorts, Drive, IG Reels, FB Reels & TikTok." },
     ],
+    channel_rules: [],
     schedules: [
       { id: "sch-1", name: "Daily Morning Short", time_ist: "08:00", lang: "auto", upload_mode: "preview_approve", platforms: ["youtube"], enabled: true },
     ],
@@ -160,7 +161,11 @@
   function saveState(st) {
     if (!currentUser?.uid) return;
     // Strip any accidental key material before persisting/syncing to Firebase RTDB
-    const clean = { agents: st.agents || defaultState().agents, schedules: st.schedules || [] };
+    const clean = {
+      agents: st.agents || defaultState().agents,
+      channel_rules: Array.isArray(st.channel_rules) ? st.channel_rules : [],
+      schedules: st.schedules || [],
+    };
     localStorage.setItem(stateKey(), JSON.stringify(clean));
     if (fbDb && currentUser.uid !== "owner-local") {
       fbDb.ref(`autoshorts_users/${currentUser.uid}/state`).set(clean).catch(() => {});
@@ -248,6 +253,7 @@
     renderProviderBrands();
     renderSavedProviders();
     renderPlatforms();
+    renderChannelRules();
     renderSchedules();
     renderLibrary();
     chatHistory = loadChatHistory();
@@ -503,6 +509,40 @@
     }));
   }
 
+  function renderChannelRules() {
+    const box = $("channelRulesList");
+    if (!box) return;
+    const st = loadState();
+    const rules = Array.isArray(st.channel_rules) ? st.channel_rules : [];
+    if (!rules.length) {
+      box.innerHTML = `<div class="item-card"><p class="item-desc">Abhi koi per-platform topic rule nahi hai. Upar se add karo ya Chat Studio mein bol do: <em>&ldquo;YouTube pe coding, Insta pe horror story&rdquo;</em>.</p></div>`;
+      return;
+    }
+    box.innerHTML = rules.map((r) => `
+      <div class="item-card">
+        <div class="item-head">
+          <div class="item-title">${LOGOS[r.platform] || LOGOS.youtube}<span>${esc(r.platform.toUpperCase())}</span></div>
+          <span class="${r.enabled !== false ? "pill-ok" : "pill-idle"}">${r.enabled !== false ? esc(r.time_ist || "08:00") + " IST" : "Paused"}</span>
+        </div>
+        <p class="item-desc"><strong>Topic:</strong> ${esc(r.topic_niche)}<br/>Style: <code>${esc(r.video_mode || "motion_cards")}</code> · Music: <code>${esc(r.music_style || "lofi_pulse")}</code> · Mood: ${esc(r.mood || "cinematic_dark")}</p>
+        <div class="auth-btn-row" style="margin-top:auto">
+          <button type="button" class="btn-tonal tog-cr" data-plat="${esc(r.platform)}">${r.enabled !== false ? "Pause" : "Resume"}</button>
+          <button type="button" class="btn-outline del-cr" data-plat="${esc(r.platform)}">Delete</button>
+        </div>
+      </div>`).join("");
+    box.querySelectorAll(".tog-cr").forEach((b) => b.addEventListener("click", () => {
+      const cur = loadState();
+      const hit = (cur.channel_rules || []).find((x) => x.platform === b.dataset.plat);
+      if (hit) hit.enabled = hit.enabled === false;
+      saveState(cur); renderChannelRules();
+    }));
+    box.querySelectorAll(".del-cr").forEach((b) => b.addEventListener("click", () => {
+      const cur = loadState();
+      cur.channel_rules = (cur.channel_rules || []).filter((x) => x.platform !== b.dataset.plat);
+      saveState(cur); renderChannelRules();
+    }));
+  }
+
   function renderSchedules() {
     const st = loadState();
     $("schedulesList").innerHTML = st.schedules.map((s) => `
@@ -673,6 +713,9 @@
           history: chatHistory.slice(-8, -1),
           video_mode: $("chatVideoMode").value,
           mood: $("chatMood").value,
+          music_style: $("chatMusic")?.value || "lofi_pulse",
+          voice_name: $("chatVoice")?.value || "",
+          channel_rules: curState.channel_rules || [],
           state_summary: summary,
         }),
       });
@@ -704,6 +747,31 @@
           });
           saveState(st);
           renderSchedules();
+        } else if (c.name === "set_channel_rule" && c.args?.platform && c.args?.topic_niche) {
+          const st = loadState();
+          st.channel_rules = Array.isArray(st.channel_rules) ? st.channel_rules : [];
+          const idx = st.channel_rules.findIndex((x) => x.platform === c.args.platform);
+          const nextRule = {
+            platform: c.args.platform,
+            topic_niche: c.args.topic_niche,
+            video_mode: c.args.video_mode || $("chatVideoMode").value,
+            mood: c.args.mood || $("chatMood").value,
+            music_style: c.args.music_style || $("chatMusic")?.value || "lofi_pulse",
+            voice_name: c.args.voice_name || $("chatVoice")?.value || "",
+            lang: c.args.lang || "hi",
+            time_ist: c.args.time_ist || "08:00",
+            upload_mode: c.args.upload_mode || "preview_approve",
+            enabled: c.args.enabled !== false,
+          };
+          if (idx >= 0) st.channel_rules[idx] = nextRule;
+          else st.channel_rules.unshift(nextRule);
+          saveState(st);
+          renderChannelRules();
+        } else if (c.name === "delete_channel_rule" && c.args?.platform) {
+          const st = loadState();
+          st.channel_rules = (st.channel_rules || []).filter((x) => x.platform !== c.args.platform);
+          saveState(st);
+          renderChannelRules();
         } else if (c.name === "set_agent_provider" && c.args?.agent_key && c.args?.model_id) {
           const st = loadState();
           const hit = st.agents.find((x) => x.key === c.args.agent_key);
@@ -866,6 +934,31 @@
       $("cpKey").value = "";
       $("cpStatus").textContent = `Saved privately for ${currentUser.sub} (${maskKey(api_key)}) & set active!`;
       renderSavedProviders();
+    });
+
+    $("channelRuleForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const plat = $("crPlatform").value;
+      const cur = loadState();
+      cur.channel_rules = Array.isArray(cur.channel_rules) ? cur.channel_rules : [];
+      const nextRule = {
+        platform: plat,
+        topic_niche: $("crTopic").value.trim(),
+        video_mode: $("crMode").value,
+        mood: $("crMood").value,
+        music_style: $("crMusic").value,
+        voice_name: $("chatVoice")?.value || "",
+        lang: $("crLang").value,
+        time_ist: $("crTime").value,
+        upload_mode: "preview_approve",
+        enabled: true,
+      };
+      const idx = cur.channel_rules.findIndex((x) => x.platform === plat);
+      if (idx >= 0) cur.channel_rules[idx] = nextRule;
+      else cur.channel_rules.unshift(nextRule);
+      saveState(cur);
+      $("crTopic").value = "";
+      renderChannelRules();
     });
 
     $("scheduleForm").addEventListener("submit", (e) => {

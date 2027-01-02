@@ -127,7 +127,11 @@ def _render_ai_cinema(
     total_frames = max(30, int(math.ceil(duration * FPS)))
     env = render_short._compute_voice_envelope(voice_wav, total_frames)
     mixed_m4a = out_mp4.with_suffix(".mixed.m4a")
-    render_short._generate_bg_audio(voice_wav, mixed_m4a, duration, scene_starts)
+    render_short._generate_bg_audio(
+        voice_wav, mixed_m4a, duration, scene_starts,
+        music_style=str(job.get("music_style") or "cinematic_epic"),
+        music_url=str(job.get("music_url") or ""),
+    )
 
     fonts = {
         "big": render_short._font(render_short.FONT_BLACK, 72),
@@ -243,7 +247,11 @@ def _render_chat_whatsapp(
     total_frames = max(30, int(math.ceil(duration * FPS)))
     step_dur = duration / len(messages)
     mixed_m4a = out_mp4.with_suffix(".mixed.m4a")
-    render_short._generate_bg_audio(voice_wav, mixed_m4a, duration, [i * step_dur for i in range(len(messages))])
+    render_short._generate_bg_audio(
+        voice_wav, mixed_m4a, duration, [i * step_dur for i in range(len(messages))],
+        music_style=str(job.get("music_style") or "lofi_pulse"),
+        music_url=str(job.get("music_url") or ""),
+    )
 
     f_title = render_short._font(render_short.FONT_BLACK, 44)
     f_msg = render_short._font(render_short.FONT_BOLD, 42)
@@ -328,6 +336,167 @@ def _render_chat_whatsapp(
     }
 
 
+def _render_kinetic_typo(
+    job: dict[str, Any],
+    voice_wav: Path,
+    timed_words: list[dict[str, Any]],
+    duration: float,
+    out_mp4: Path,
+    poster_jpg: Path,
+    sheet_jpg: Path,
+) -> dict[str, Any]:
+    """Render bold full-screen Kinetic Typography Reel synced word-by-word to emotional narration."""
+    mood = str(job.get("mood") or "cinematic_dark")
+    grade = MOOD_GRADES.get(mood, MOOD_GRADES["cinematic_dark"])
+    accent = grade["accent"]
+    total_frames = max(30, int(math.ceil(duration * FPS)))
+    env = render_short._compute_voice_envelope(voice_wav, total_frames)
+    mixed_m4a = out_mp4.with_suffix(".mixed.m4a")
+    render_short._generate_bg_audio(
+        voice_wav, mixed_m4a, duration, [0.0, duration * 0.33, duration * 0.66],
+        music_style=str(job.get("music_style") or "upbeat_synth"),
+        music_url=str(job.get("music_url") or ""),
+    )
+
+    f_eyebrow = render_short._font(render_short.FONT_MONO, 30)
+    f_hero = render_short._font(render_short.FONT_BLACK, 118)
+    f_sub = render_short._font(render_short.FONT_BOLD, 48)
+    eyebrow = str(job.get("title") or "AUTOSHORTS REEL").split("#")[0].strip().upper()[:30]
+
+    # Group timed words into punchy 2-3 word kinetic beats
+    chunks: list[dict[str, Any]] = []
+    i = 0
+    while i < len(timed_words):
+        grp = timed_words[i:i + 3]
+        chunks.append({
+            "words": grp,
+            "start": float(grp[0]["start"]),
+            "end": float(grp[-1]["end"]),
+            "text": " ".join(str(w["word"]).upper() for w in grp),
+        })
+        i += 3
+    if not chunks:
+        chunks = [{"words": [], "start": 0.0, "end": duration, "text": eyebrow or "WATCH THIS"}]
+
+    cmd = [
+        "ffmpeg", "-y", "-f", "rawvideo", "-vcodec", "rawvideo",
+        "-s", f"{W}x{H}", "-pix_fmt", "rgb24", "-r", str(FPS),
+        "-i", "-", "-i", str(mixed_m4a),
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p",
+        "-c:a", "copy", "-movflags", "+faststart", str(out_mp4),
+    ]
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    snaps: list[Image.Image] = []
+    snap_set = {int(total_frames * f) for f in (0.12, 0.28, 0.45, 0.62, 0.78, 0.92)}
+    poster_idx = min(total_frames - 1, int(total_frames * 0.22))
+    try:
+        assert proc.stdin is not None
+        for fidx in range(total_frames):
+            gt = fidx / FPS
+            amp = float(env[min(fidx, len(env) - 1)]) if len(env) else 0.3
+            prog = min(1.0, gt / max(0.1, duration))
+
+            # Rich subtle shifting background
+            r0 = int(grade["tint"][0] + 10 * math.sin(gt * 0.8))
+            g0 = int(grade["tint"][1] + 8 * math.cos(gt * 0.6))
+            b0 = int(grade["tint"][2] + 14 * math.sin(gt * 0.5 + 1.0))
+            img = Image.new("RGB", (W, H), (max(4, min(40, r0)), max(4, min(40, g0)), max(8, min(55, b0))))
+            dr = ImageDraw.Draw(img)
+
+            # Soft glowing ambient orb reacting to narration energy
+            orb_r = int(280 + amp * 120)
+            cx = int(W * (0.5 + 0.14 * math.sin(gt * 0.5)))
+            cy = int(H * (0.48 + 0.05 * math.cos(gt * 0.4)))
+            orb = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            od = ImageDraw.Draw(orb)
+            od.ellipse((cx - orb_r, cy - orb_r, cx + orb_r, cy + orb_r), fill=(accent[0], accent[1], accent[2], 32))
+            orb = orb.filter(ImageFilter.GaussianBlur(70))
+            img = Image.alpha_composite(img.convert("RGBA"), orb).convert("RGB")
+            dr = ImageDraw.Draw(img)
+
+            # Top progress bar & eyebrow
+            dr.rectangle((SAFE_SIDE, 98, W - SAFE_SIDE, 108), fill=(55, 60, 72))
+            dr.rectangle((SAFE_SIDE, 98, SAFE_SIDE + int((W - 2 * SAFE_SIDE) * prog), 108), fill=accent)
+            dr.text((SAFE_SIDE, 134), eyebrow, font=f_eyebrow, fill=accent)
+
+            # Active kinetic typography beat
+            active = chunks[0]
+            for ch in chunks:
+                if gt >= ch["start"]:
+                    active = ch
+            dt_in = max(0.0, gt - active["start"])
+            pop_scale = 1.0 + 0.10 * math.exp(-dt_in * 14.0)
+            txt = active["text"]
+            font_sz = int(min(118, 106 * pop_scale))
+            f_dyn = render_short._font(render_short.FONT_BLACK, font_sz)
+            lines = render_short._wrap_text(dr, txt, f_dyn, W - 2 * SAFE_SIDE)
+            while (len(lines) > 3 or any(dr.textlength(ln, font=f_dyn) > W - 2 * SAFE_SIDE for ln in lines)) and font_sz > 54:
+                font_sz -= 6
+                f_dyn = render_short._font(render_short.FONT_BLACK, font_sz)
+                lines = render_short._wrap_text(dr, txt, f_dyn, W - 2 * SAFE_SIDE)
+
+            lh = int(font_sz * 1.18)
+            block_h = len(lines) * lh
+            y0 = (H - block_h) // 2 - 40
+            active_word = ""
+            for w in active["words"]:
+                if float(w["start"]) <= gt <= float(w["end"]) + 0.12:
+                    active_word = str(w["word"]).upper()
+            for idx_l, ln in enumerate(lines):
+                lw = dr.textlength(ln, font=f_dyn)
+                x_cur = (W - lw) / 2
+                y_cur = y0 + idx_l * lh
+                for token in ln.split(" "):
+                    is_hi = bool(active_word and token.strip(".,!?") == active_word.strip(".,!?"))
+                    col = accent if is_hi else (250, 252, 255)
+                    dr.text((x_cur + 4, y_cur + 5), token, font=f_dyn, fill=(0, 0, 0))
+                    dr.text((x_cur, y_cur), token, font=f_dyn, fill=col)
+                    x_cur += dr.textlength(token + " ", font=f_dyn)
+
+            # Reactive minimal voice waveform bars near safe lower band
+            base_y = 1480
+            n_bars = 24
+            bar_gap = (W - 2 * SAFE_SIDE) / n_bars
+            for bi in range(n_bars):
+                wave_h = int(12 + (amp * 64 + 14) * abs(math.sin(gt * 8.0 + bi * 0.55)))
+                bx = int(SAFE_SIDE + bi * bar_gap)
+                dr.rounded_rectangle((bx, base_y - wave_h // 2, bx + 12, base_y + wave_h // 2), radius=6, fill=accent)
+
+            if fidx == poster_idx:
+                img.save(poster_jpg, "JPEG", quality=92)
+            if fidx in snap_set and len(snaps) < 6:
+                snaps.append(img.resize((360, 640), Image.Resampling.LANCZOS))
+            try:
+                proc.stdin.write(img.tobytes())
+            except BrokenPipeError:
+                break
+        try:
+            proc.stdin.close()
+        except BrokenPipeError:
+            pass
+        proc.wait()
+    finally:
+        mixed_m4a.unlink(missing_ok=True)
+
+    if snaps:
+        sheet = Image.new("RGB", (3 * 360, 2 * 640), (10, 10, 14))
+        for i, im in enumerate(snaps[:6]):
+            sheet.paste(im, ((i % 3) * 360, (i // 3) * 640))
+        sheet.save(sheet_jpg, "JPEG", quality=88)
+
+    return {
+        "mode": "kinetic_typo",
+        "video_path": str(out_mp4),
+        "poster_path": str(poster_jpg),
+        "sheet_path": str(sheet_jpg),
+        "frames": total_frames,
+        "duration": round(duration, 2),
+        "resolution": f"{W}x{H}",
+        "fps": FPS,
+        "size_mb": round(out_mp4.stat().st_size / (1024 * 1024), 2),
+    }
+
+
 def render_universal(
     job: dict[str, Any],
     voice_wav: Path,
@@ -339,6 +508,8 @@ def render_universal(
     work_dir: Path,
 ) -> dict[str, Any]:
     mode = str(job.get("video_mode") or "motion_cards").lower()
+    if mode == "kinetic_typo":
+        return _render_kinetic_typo(job, voice_wav, timed_words, duration, out_mp4, poster_jpg, sheet_jpg)
     if mode == "chat_whatsapp":
         return _render_chat_whatsapp(job, voice_wav, timed_words, duration, out_mp4, poster_jpg, sheet_jpg)
     if mode in ("ai_story_cinema", "ai_video_api", "stock_broll"):

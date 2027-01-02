@@ -47,6 +47,9 @@ def build(
             job["voice_script"],
             job.get("lang", "hi"),
             voice_wav,
+            voice_name=str(job.get("voice_name") or "").strip() or None,
+            video_mode=str(job.get("video_mode") or "motion_cards"),
+            mood=str(job.get("mood") or "cinematic_dark"),
             prefer_edge=prefer_edge,
         )
     duration = float(voice_meta["duration"]) + 0.6

@@ -118,22 +118,124 @@ def _compute_voice_envelope(wav_path: Path, total_frames: int) -> np.ndarray:
     return np.clip(rms / peak, 0.0, 1.0)
 
 
-def _generate_bg_audio(voice_wav: Path, out_m4a: Path, duration: float, scene_starts: list[float]) -> None:
-    """Mix voiceover with copyright-free procedural ambient pad + scene whoosh SFX."""
+def _download_custom_music(music_url: str, dst: Path) -> bool:
+    """Safely download a public https:// audio track (max 15 MB) for background mixing."""
+    url = str(music_url or "").strip()
+    if not url.startswith("https://"):
+        return False
+    try:
+        import urllib.request
+        req = urllib.request.Request(url, headers={"User-Agent": "AutoShorts-Audio/6.0"})
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            data = resp.read(15 * 1024 * 1024 + 1)
+        if not data or len(data) > 15 * 1024 * 1024:
+            return False
+        dst.write_bytes(data)
+        return True
+    except Exception:
+        return False
+
+
+def _generate_bg_audio(
+    voice_wav: Path,
+    out_m4a: Path,
+    duration: float,
+    scene_starts: list[float],
+    music_style: str = "lofi_pulse",
+    music_url: str = "",
+) -> None:
+    """Mix voiceover with custom https:// audio URL or 5 copyright-free procedural music beds + SFX."""
+    style = str(music_style or "lofi_pulse").strip().lower()
+    if style == "none" and not music_url:
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-i", str(voice_wav),
+                "-af", f"volume=1.05,apad=pad_dur=0.7,atrim=0:{duration:.3f},alimiter=limit=0.95",
+                "-c:a", "aac", "-b:a", "192k", "-ar", "44100",
+                str(out_m4a),
+            ],
+            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        return
+
+    custom_audio = out_m4a.with_suffix(".custom_bg.audio")
+    if music_url and _download_custom_music(music_url, custom_audio):
+        try:
+            subprocess.run(
+                [
+                    "ffmpeg", "-y",
+                    "-i", str(voice_wav),
+                    "-stream_loop", "-1", "-i", str(custom_audio),
+                    "-filter_complex",
+                    "[0:a]volume=1.10,apad=pad_dur=0.7[v];[1:a]lowpass=f=6500,volume=0.18[b];[v][b]amix=inputs=2:duration=shortest:dropout_transition=2,atrim=0:" + f"{duration:.3f}" + ",alimiter=limit=0.95[out]",
+                    "-map", "[out]", "-c:a", "aac", "-b:a", "192k", "-ar", "44100",
+                    str(out_m4a),
+                ],
+                check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+            custom_audio.unlink(missing_ok=True)
+            return
+        except Exception:
+            custom_audio.unlink(missing_ok=True)
+
     sr = 44100
     n = int(sr * duration) + sr
     t = np.linspace(0.0, n / sr, n, endpoint=False, dtype=np.float32)
 
-    # Warm minimal lo-fi pulse pad (gentle, keeps narration crystal clear)
-    pad = (
-        0.026 * np.sin(2 * np.pi * 110.0 * t)
-        + 0.018 * np.sin(2 * np.pi * 164.81 * t + 0.3)
-        + 0.014 * np.sin(2 * np.pi * 220.0 * t) * (0.65 + 0.35 * np.sin(2 * np.pi * 0.5 * t))
-    )
-    # Soft rhythmic sub tick every 0.5s
-    beat_env = np.exp(-((t % 0.5) * 18.0))
-    kick = 0.045 * np.sin(2 * np.pi * (85.0 - 45.0 * (t % 0.5)) * t) * beat_env
-    bed = pad + kick
+    if style == "cinematic_epic":
+        swell = 0.55 + 0.45 * np.sin(2 * np.pi * 0.12 * t)
+        pad = (
+            0.036 * np.sin(2 * np.pi * 65.41 * t)
+            + 0.025 * np.sin(2 * np.pi * 98.00 * t)
+            + 0.018 * np.sin(2 * np.pi * 130.81 * t)
+        ) * swell
+        beat_env = np.exp(-((t % 1.0) * 6.5))
+        kick = 0.068 * np.sin(2 * np.pi * (62.0 - 24.0 * (t % 1.0)) * t) * beat_env
+        bed = pad + kick
+        cutoff = "1400"
+    elif style == "horror_drone":
+        wobble = 0.65 + 0.35 * np.sin(2 * np.pi * 0.18 * t)
+        pad = (
+            0.042 * np.sin(2 * np.pi * 55.0 * t)
+            + 0.024 * np.sin(2 * np.pi * 58.27 * t)
+            + 0.014 * np.sin(2 * np.pi * 116.54 * t + 0.7) * wobble
+        )
+        pulse = 0.025 * np.sin(2 * np.pi * 41.2 * t) * np.exp(-((t % 2.0) * 5.0))
+        bed = pad + pulse
+        cutoff = "900"
+    elif style == "warm_piano":
+        notes = [261.63, 329.63, 392.00, 329.63, 220.00, 261.63, 329.63, 261.63]
+        step = 0.5
+        idx_arr = (t / step).astype(np.int32) % len(notes)
+        freqs = np.array(notes, dtype=np.float32)[idx_arr]
+        local_t = t % step
+        env_n = np.exp(-local_t * 4.5) * np.minimum(1.0, local_t * 45.0)
+        arp = 0.036 * np.sin(2 * np.pi * freqs * t) * env_n
+        warm_pad = 0.018 * np.sin(2 * np.pi * 130.81 * t) + 0.012 * np.sin(2 * np.pi * 196.0 * t)
+        bed = arp + warm_pad
+        cutoff = "2400"
+    elif style == "upbeat_synth":
+        notes = [220.0, 261.63, 329.63, 392.0, 440.0, 392.0, 329.63, 261.63]
+        step = 0.25
+        idx_arr = (t / step).astype(np.int32) % len(notes)
+        freqs = np.array(notes, dtype=np.float32)[idx_arr]
+        env_n = np.exp(-((t % step) * 10.0))
+        arp = 0.028 * np.sin(2 * np.pi * freqs * t) * env_n
+        beat_env = np.exp(-((t % 0.5) * 20.0))
+        kick = 0.052 * np.sin(2 * np.pi * (95.0 - 52.0 * (t % 0.5)) * t) * beat_env
+        bed = arp + kick + 0.015 * np.sin(2 * np.pi * 110.0 * t)
+        cutoff = "2800"
+    else:
+        # Warm minimal lo-fi pulse pad (gentle, keeps narration crystal clear)
+        pad = (
+            0.026 * np.sin(2 * np.pi * 110.0 * t)
+            + 0.018 * np.sin(2 * np.pi * 164.81 * t + 0.3)
+            + 0.014 * np.sin(2 * np.pi * 220.0 * t) * (0.65 + 0.35 * np.sin(2 * np.pi * 0.5 * t))
+        )
+        beat_env = np.exp(-((t % 0.5) * 18.0))
+        kick = 0.045 * np.sin(2 * np.pi * (85.0 - 45.0 * (t % 0.5)) * t) * beat_env
+        bed = pad + kick
+        cutoff = "1800"
 
     # Subtle swoosh on scene transitions
     rng = np.random.default_rng(42)
@@ -159,7 +261,7 @@ def _generate_bg_audio(voice_wav: Path, out_m4a: Path, duration: float, scene_st
             "-i", str(voice_wav),
             "-i", str(bed_wav),
             "-filter_complex",
-            "[0:a]volume=1.05,apad=pad_dur=0.7[v];[1:a]lowpass=f=1800,volume=0.85[b];[v][b]amix=inputs=2:duration=shortest:dropout_transition=2,atrim=0:" + f"{duration:.3f}" + ",alimiter=limit=0.95[out]",
+            f"[0:a]volume=1.08,apad=pad_dur=0.7[v];[1:a]lowpass=f={cutoff},volume=0.88[b];[v][b]amix=inputs=2:duration=shortest:dropout_transition=2,atrim=0:{duration:.3f},alimiter=limit=0.95[out]",
             "-map", "[out]", "-c:a", "aac", "-b:a", "192k", "-ar", "44100",
             str(out_m4a),
         ],
@@ -517,7 +619,11 @@ def render_video(
     env = _compute_voice_envelope(voice_wav, total_frames)
 
     mixed_m4a = out_mp4.with_suffix(".mixed.m4a")
-    _generate_bg_audio(voice_wav, mixed_m4a, duration, scene_starts)
+    _generate_bg_audio(
+        voice_wav, mixed_m4a, duration, scene_starts,
+        music_style=str(job.get("music_style") or "lofi_pulse"),
+        music_url=str(job.get("music_url") or ""),
+    )
 
     fonts = {
         "huge": _font(FONT_BLACK, 96),

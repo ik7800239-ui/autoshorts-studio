@@ -12,8 +12,11 @@ const TOOL_DECLARATIONS = [
         type: "object",
         properties: {
           topic: { type: "string", description: "Story topic, idea, or GitHub repo URL" },
-          video_mode: { type: "string", enum: ["motion_cards", "ai_story_cinema", "chat_whatsapp", "stock_broll", "ai_video_api", "claude_skills"] },
+          video_mode: { type: "string", enum: ["motion_cards", "kinetic_typo", "ai_story_cinema", "chat_whatsapp", "stock_broll", "ai_video_api", "claude_skills"] },
           mood: { type: "string", enum: ["cinematic_dark", "horror_dark", "cinematic_gold", "neon_cyber", "warm_story"] },
+          music_style: { type: "string", enum: ["lofi_pulse", "cinematic_epic", "horror_drone", "warm_piano", "upbeat_synth", "none"] },
+          music_url: { type: "string", description: "Optional copyright-free direct https:// MP3/WAV URL" },
+          voice_name: { type: "string", enum: ["", "Puck", "Charon", "Kore", "Fenrir", "Aoede"] },
           lang: { type: "string", enum: ["auto", "hi", "en"] },
           theme: { type: "string", enum: ["auto", "dark_neon", "light_blueprint"] },
           platforms: { type: "array", items: { type: "string", enum: ["youtube", "instagram", "facebook", "tiktok"] } },
@@ -38,6 +41,43 @@ const TOOL_DECLARATIONS = [
           lang: { type: "string", enum: ["auto", "hi", "en"] },
         },
         required: ["time_ist"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "set_channel_rule",
+      description: "Save or update a permanent per-platform topic rule (e.g., YouTube=coding, Instagram=horror stories) remembered across chats.",
+      parameters: {
+        type: "object",
+        properties: {
+          platform: { type: "string", enum: ["youtube", "instagram", "facebook", "tiktok"] },
+          topic_niche: { type: "string", description: "Permanent content topic/niche for this platform" },
+          video_mode: { type: "string", enum: ["motion_cards", "kinetic_typo", "ai_story_cinema", "chat_whatsapp", "stock_broll", "ai_video_api", "claude_skills"] },
+          mood: { type: "string", enum: ["cinematic_dark", "horror_dark", "cinematic_gold", "neon_cyber", "warm_story"] },
+          music_style: { type: "string", enum: ["lofi_pulse", "cinematic_epic", "horror_drone", "warm_piano", "upbeat_synth", "none"] },
+          voice_name: { type: "string", enum: ["", "Puck", "Charon", "Kore", "Fenrir", "Aoede"] },
+          lang: { type: "string", enum: ["auto", "hi", "en"] },
+          time_ist: { type: "string", description: "HH:MM in 24h IST" },
+          upload_mode: { type: "string", enum: ["preview_approve", "auto_upload", "scheduled_auto"] },
+          enabled: { type: "boolean" },
+        },
+        required: ["platform", "topic_niche"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "delete_channel_rule",
+      description: "Remove a saved per-platform channel rule.",
+      parameters: {
+        type: "object",
+        properties: {
+          platform: { type: "string", enum: ["youtube", "instagram", "facebook", "tiktok"] },
+        },
+        required: ["platform"],
       },
     },
   },
@@ -124,10 +164,16 @@ export default async function handler(req, res) {
           .map((m) => ({ role: m.role, content: m.content.slice(0, 1200) }))
       : [];
 
+    const rulesSummary = Array.isArray(body.channel_rules) && body.channel_rules.length
+      ? JSON.stringify(body.channel_rules.slice(0, 8)).slice(0, 900)
+      : "none";
+
     const sysPrompt = [
       "You are AutoShorts Studio AI Controller. Reply concisely in Hinglish (Hindi in Roman script mixed with clean English terms).",
-      `Signed-in user ID is isolated. Active video_mode="${String(body.video_mode || "motion_cards")}", mood="${String(body.mood || "cinematic_dark")}".`,
-      "Use tools whenever the user asks to create/render a video, set a schedule, change an agent model, or preview the latest/sample video.",
+      `Signed-in user ID is isolated. Active video_mode="${String(body.video_mode || "motion_cards")}", mood="${String(body.mood || "cinematic_dark")}", music_style="${String(body.music_style || "lofi_pulse")}", voice_name="${String(body.voice_name || "")}".`,
+      `Saved per-platform channel_rules: ${rulesSummary}.`,
+      "Use set_channel_rule whenever the user tells you what topic/style/music/time to use permanently for YouTube, Instagram, Facebook, or TikTok (even different topics per platform!).",
+      "Use create_video_job whenever the user wants to render/generate a video (supports motion_cards, kinetic_typo typography reels, ai_story_cinema kahani/stories, chat_whatsapp comedy chats, etc., plus background music_style and emotional human voices).",
       "Never pretend a cloud video finished rendering immediately — report truthfully whether dispatch succeeded or needs manual GitHub Actions trigger.",
       body.state_summary ? `Workspace summary: ${String(body.state_summary).slice(0, 500)}` : "",
     ].filter(Boolean).join(" ");
@@ -190,6 +236,9 @@ export default async function handler(req, res) {
           theme: String(fnArgs.theme || "auto"),
           video_mode: String(fnArgs.video_mode || body.video_mode || "motion_cards"),
           mood: String(fnArgs.mood || body.mood || "cinematic_dark"),
+          music_style: String(fnArgs.music_style || body.music_style || "lofi_pulse"),
+          music_url: String(fnArgs.music_url || "").slice(0, 300),
+          voice_name: String(fnArgs.voice_name || body.voice_name || ""),
           topic_override: String(fnArgs.topic || "").slice(0, 300),
           platforms: Array.isArray(fnArgs.platforms) && fnArgs.platforms.length ? fnArgs.platforms.join(",") : "youtube",
           upload_mode: String(fnArgs.upload_mode || "preview_approve"),
@@ -198,7 +247,13 @@ export default async function handler(req, res) {
         };
         dispatchResult = await dispatchWorker(inputs);
         called.push({ name: fnName, args: fnArgs, result: dispatchResult });
-      } else if (fnName === "set_schedule" || fnName === "set_agent_provider" || fnName === "show_latest_video") {
+      } else if (
+        fnName === "set_schedule" ||
+        fnName === "set_channel_rule" ||
+        fnName === "delete_channel_rule" ||
+        fnName === "set_agent_provider" ||
+        fnName === "show_latest_video"
+      ) {
         called.push({ name: fnName, args: fnArgs, result: { apply_on_client: true } });
       }
     }

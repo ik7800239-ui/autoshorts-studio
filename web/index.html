@@ -177,7 +177,8 @@
               <div class="composer-pills">
                 <select id="chatVideoMode" aria-label="Video style">
                   <option value="motion_cards">Motion Cards</option>
-                  <option value="ai_story_cinema">AI Cinema Story</option>
+                  <option value="kinetic_typo">Typography Reel</option>
+                  <option value="ai_story_cinema">AI Story / Kahani</option>
                   <option value="chat_whatsapp">WhatsApp Chat</option>
                   <option value="stock_broll">Stock B-Roll</option>
                   <option value="ai_video_api">AI Video API</option>
@@ -189,6 +190,22 @@
                   <option value="cinematic_gold">Cinematic Gold</option>
                   <option value="neon_cyber">Neon Cyber</option>
                   <option value="warm_story">Warm Story</option>
+                </select>
+                <select id="chatMusic" aria-label="Background music">
+                  <option value="lofi_pulse">Lo-fi Beat</option>
+                  <option value="cinematic_epic">Cinematic Epic</option>
+                  <option value="horror_drone">Horror Drone</option>
+                  <option value="warm_piano">Warm Piano</option>
+                  <option value="upbeat_synth">Upbeat Synth</option>
+                  <option value="none">Voice Only</option>
+                </select>
+                <select id="chatVoice" aria-label="Human voice">
+                  <option value="">Voice: Auto</option>
+                  <option value="Puck">Puck (Warm)</option>
+                  <option value="Charon">Charon (Deep)</option>
+                  <option value="Kore">Kore (Expressive)</option>
+                  <option value="Fenrir">Fenrir (Bold)</option>
+                  <option value="Aoede">Aoede (Story)</option>
                 </select>
               </div>
               <button type="submit" class="send-circle" aria-label="Send message">
@@ -283,14 +300,72 @@
         </div>
       </section>
 
-      <!-- PANE 5: SCHEDULES (ALL 3 UPLOAD MODES) -->
+      <!-- PANE 5: SCHEDULES & PER-PLATFORM TOPIC RULES -->
       <section id="pane-schedules" class="pane page-pane">
         <div class="page-inner">
           <div class="page-head">
-            <h2>Schedules &amp; Upload Modes</h2>
-            <p>Har schedule ke liye time, language, platforms, aur teeno upload modes mein se koi bhi chuno.</p>
+            <h2>Channel Rules &amp; Schedules</h2>
+            <p>Har platform ka <strong>alag topic, video style, gana aur timing</strong> set karo — ya seedha Chat Studio mein bol do (e.g. <em>&ldquo;YouTube pe coding aur Insta pe horror kahani daalo&rdquo;</em>).</p>
           </div>
+
+          <div class="surface-card" style="margin-bottom:20px">
+            <h3>Per-Platform Topic Rules (AI Remembers These)</h3>
+            <form id="channelRuleForm" class="form-grid">
+              <div class="field">
+                <label for="crPlatform">Platform</label>
+                <select id="crPlatform">
+                  <option value="youtube">YouTube Shorts</option>
+                  <option value="instagram">Instagram Reels</option>
+                  <option value="facebook">Facebook Reels</option>
+                  <option value="tiktok">TikTok</option>
+                </select>
+              </div>
+              <div class="field"><label for="crTime">Time (IST)</label><input id="crTime" type="time" value="08:00" required /></div>
+              <div class="field wide"><label for="crTopic">Topic / Niche</label><input id="crTopic" type="text" placeholder="e.g. Coding tutorials &amp; AI tools  OR  Late-night horror stories" required /></div>
+              <div class="field">
+                <label for="crMode">Video Style</label>
+                <select id="crMode">
+                  <option value="motion_cards">Motion Cards (Preview style)</option>
+                  <option value="kinetic_typo">Typography Reel</option>
+                  <option value="ai_story_cinema">AI Story / Kahani</option>
+                  <option value="chat_whatsapp">WhatsApp Chat</option>
+                  <option value="stock_broll">Stock B-Roll</option>
+                  <option value="ai_video_api">AI Video API</option>
+                  <option value="claude_skills">Claude Skills (16)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="crMusic">Background Music</label>
+                <select id="crMusic">
+                  <option value="lofi_pulse">Lo-fi Beat (Copyright-free)</option>
+                  <option value="cinematic_epic">Cinematic Epic</option>
+                  <option value="horror_drone">Horror Drone</option>
+                  <option value="warm_piano">Warm Piano</option>
+                  <option value="upbeat_synth">Upbeat Synth</option>
+                  <option value="none">Voice Only</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="crMood">Mood</label>
+                <select id="crMood">
+                  <option value="cinematic_dark">Cinematic Dark</option>
+                  <option value="horror_dark">Horror Dark</option>
+                  <option value="cinematic_gold">Cinematic Gold</option>
+                  <option value="neon_cyber">Neon Cyber</option>
+                  <option value="warm_story">Warm Story</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="crLang">Language</label>
+                <select id="crLang"><option value="hi">Hindi / Hinglish</option><option value="en">English</option><option value="auto">Alternating</option></select>
+              </div>
+              <div class="field wide"><button type="submit" class="btn-primary">Save channel rule</button></div>
+            </form>
+            <div id="channelRulesList" class="cards-grid" style="margin-top:16px"></div>
+          </div>
+
           <div class="surface-card">
+            <h3>General Schedules (All 3 Upload Modes)</h3>
             <form id="scheduleForm" class="form-grid">
               <div class="field"><label for="schName">Schedule Name</label><input id="schName" type="text" value="Daily AI Short" required /></div>
               <div class="field"><label for="schTime">Time (IST)</label><input id="schTime" type="time" value="08:00" required /></div>

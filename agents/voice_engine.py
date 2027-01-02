@@ -54,13 +54,31 @@ def _normalize_to_wav(src: Path, dst: Path) -> float:
     return _probe_duration(dst)
 
 
-def _synth_gemini(text: str, lang: str, out_raw: Path, voice_name: str | None = None) -> dict[str, Any]:
-    style_hint = (
-        "Speak like an energetic, warm, natural Indian tech creator in Hinglish (Hindi mixed naturally with English tech words). "
-        "Perform inline emotion tags like [chuckles], [laughs], [excited], [whisper], [gasps], [pause], [serious], [sad] genuinely like a real human — do NOT read the bracketed words aloud."
+def _synth_gemini(
+    text: str,
+    lang: str,
+    out_raw: Path,
+    voice_name: str | None = None,
+    video_mode: str = "motion_cards",
+    mood: str = "cinematic_dark",
+) -> dict[str, Any]:
+    mode_tone = (
+        "Narrate like a gripping late-night human storyteller — suspenseful whispers, breathing pauses, genuine tension, and dramatic rises."
+        if mood == "horror_dark" or video_mode == "ai_story_cinema"
+        else "Speak like a playful, witty friend chatting naturally with expressive laughs, sighs, and quick conversational timing."
+        if video_mode == "chat_whatsapp"
+        else "Speak with crisp, punchy, motivational human energy — strong emphasis on key words and clean dramatic pauses."
+        if video_mode == "kinetic_typo"
+        else "Speak like an energetic, warm, natural Indian tech creator with vivid human cadence and genuine enthusiasm."
+    )
+    lang_hint = (
+        "Language: natural everyday Hinglish (Hindi mixed smoothly with English words)."
         if lang == "hi"
-        else "Speak like an energetic, engaging human tech creator with vivid natural cadence, micro-pauses, and authentic emotion. "
-             "Perform inline tags like [chuckles], [laughs], [excited], [whisper], [gasps], [pause], [serious], [sad] naturally — do NOT read the bracketed words aloud."
+        else "Language: crisp natural conversational English."
+    )
+    style_hint = (
+        f"{mode_tone} {lang_hint} "
+        "Perform inline emotion tags like [chuckles], [laughs], [excited], [whisper], [gasps], [sighs], [pause], [serious], [sad] genuinely like a real human — do NOT read the bracketed tags aloud."
     )
     chosen_voice = voice_name or VOICE_PRESETS.get(lang, VOICE_PRESETS["en"])["gemini"]
     payload = {
@@ -99,6 +117,8 @@ def synthesize_voice(
     out_wav: Path,
     *,
     voice_name: str | None = None,
+    video_mode: str = "motion_cards",
+    mood: str = "cinematic_dark",
     prefer_edge: bool = False,
 ) -> dict[str, Any]:
     """Generate normalized 44.1kHz mono WAV + metadata with graceful failover."""
@@ -109,7 +129,7 @@ def synthesize_voice(
     meta: dict[str, Any] = {}
     if not prefer_edge:
         try:
-            meta = _synth_gemini(script, lang, tmp_raw, voice_name=voice_name)
+            meta = _synth_gemini(script, lang, tmp_raw, voice_name=voice_name, video_mode=video_mode, mood=mood)
             dur = _normalize_to_wav(tmp_raw, out_wav)
             tmp_raw.unlink(missing_ok=True)
             meta.update({"duration": round(dur, 3), "path": str(out_wav), "emotional": True})
