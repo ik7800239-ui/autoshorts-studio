@@ -1,7 +1,51 @@
 {
-  "updated_at": "2027-01-02T12:47:40.377834+00:00",
+  "updated_at": "2027-01-02T12:51:31.952195+00:00",
   "pipeline_status": "AWAITING_APPROVAL",
   "videos": [
+    {
+      "job_id": "20270102_125017_hi_double-se-bana",
+      "title": "Double Your Workflow Speed with AI! 🚀 #shorts",
+      "lang": "hi",
+      "theme": "light_blueprint",
+      "status": "awaiting_approval",
+      "upload_mode": "preview_approve",
+      "platforms": {
+        "youtube": {
+          "ok": false,
+          "skipped": true,
+          "reason": "awaiting_approval / dry_run"
+        }
+      },
+      "repo": "Double se bana",
+      "stars": 0,
+      "url": "https://github.com/topics/ai-agents",
+      "emotion_mood": "Energetic & Excited",
+      "qa_report": {
+        "qa_passed": true,
+        "hook_score": 92,
+        "policy_notes": "Clean, original educational tech content",
+        "seo_title_yt": "Double Your Workflow Speed with AI! 🚀 #shorts",
+        "caption_ig_fb": "Stop wasting hours on manual tasks and double your workflow speed today! Check out this awesome productivity shortcut. 🚀\n\n#DeveloperTools #ProductivityHack #CodingLife #TechTrends #Automation",
+        "caption_tiktok": "Double your workflow speed instantly! ⚡\n\n#techhacks #coding #developer #ai",
+        "thumbnail_headline": "DOUBLE YOUR SPEED",
+        "refined_voice_script": "Ever feel like your coding speed is just... stuck? [pause] Stop wasting hours on manual tasks. Meet 'Double se bana'—the ultimate AI agent shortcut designed to boost your output. [excited] It’s not just a tool, it’s a productivity cheat code. [chuckles] Whether you're building bots or automating workflows, this repo is worth checking out. [serious] Go explore the link, clone it, and start building like a pro today. [gasps] Seriously, your future self will thank you for this one!",
+        "model_used": "gemini-3.5-flash-lite",
+        "flagged_terms": []
+      },
+      "voice_engine": "gemini-3.8-flash-tts",
+      "duration": 56.45,
+      "voice_script": "Ever feel like your coding speed is just... stuck? [pause] Stop wasting hours on manual tasks. Meet 'Double se bana'—the ultimate AI agent shortcut designed to boost your output. [excited] It’s not just a tool, it’s a productivity cheat code. [chuckles] Whether you're building bots or automating workflows, this repo is worth checking out. [serious] Go explore the link, clone it, and start building like a pro today. [gasps] Seriously, your future self will thank you for this one!",
+      "created_at": "2027-01-02T12:50:17.747638+00:00",
+      "video_web_path": "media/latest_short.mp4",
+      "poster_web_path": "media/latest_poster.jpg",
+      "audio_web_path": "media/latest_voice.wav",
+      "youtube": {
+        "ok": false,
+        "skipped": true,
+        "reason": "awaiting_approval / dry_run"
+      },
+      "drive_url": ""
+    },
     {
       "job_id": "20270102_124615_hi_ek-funny-roblox-kahani-j",
       "title": "Noob vs Pro: Roblox Server Trolling! 😭 #shorts",
