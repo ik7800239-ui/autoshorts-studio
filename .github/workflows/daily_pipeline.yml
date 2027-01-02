@@ -82,6 +82,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: autoshorts-pipeline-main
+  cancel-in-progress: false
+
 jobs:
   run_pipeline:
     runs-on: ubuntu-latest
@@ -184,5 +188,19 @@ jobs:
           git add state/history.json web/data/pipeline_state.json web/media/ || true
           if ! git diff --cached --quiet; then
             git commit -m "chore(pipeline): cloud 4-agent run #${{ github.run_number }} (${{ github.event.inputs.video_mode || 'motion_cards' }})"
-            git push
+            pushed=0
+            for attempt in 1 2 3 4; do
+              if git push origin HEAD:main; then
+                pushed=1
+                break
+              fi
+              echo "Push attempt ${attempt} rejected — syncing remote main..."
+              git fetch origin main
+              if ! git rebase -X theirs origin/main; then
+                git rebase --abort || true
+                git merge --no-edit -X ours origin/main || true
+              fi
+              sleep $((attempt * 2))
+            done
+            test "$pushed" -eq 1
           fi
