@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://autoshorts-studio-ochre.vercel.app/sitemap.xml
+Sitemap: https://ik7800239-ui.github.io/autoshorts-studio/sitemap.xml
