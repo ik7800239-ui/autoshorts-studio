@@ -62,27 +62,11 @@ def _synth_gemini(
     video_mode: str = "motion_cards",
     mood: str = "cinematic_dark",
 ) -> dict[str, Any]:
-    mode_tone = (
-        "Narrate like a gripping late-night human storyteller — suspenseful whispers, breathing pauses, genuine tension, and dramatic rises."
-        if mood == "horror_dark" or video_mode == "ai_story_cinema"
-        else "Speak like a playful, witty friend chatting naturally with expressive laughs, sighs, and quick conversational timing."
-        if video_mode == "chat_whatsapp"
-        else "Speak with crisp, punchy, motivational human energy — strong emphasis on key words and clean dramatic pauses."
-        if video_mode == "kinetic_typo"
-        else "Speak like an energetic, warm, natural Indian tech creator with vivid human cadence and genuine enthusiasm."
-    )
-    lang_hint = (
-        "Language: natural everyday Hinglish (Hindi mixed smoothly with English words)."
-        if lang == "hi"
-        else "Language: crisp natural conversational English."
-    )
-    style_hint = (
-        f"{mode_tone} {lang_hint} "
-        "Perform inline emotion tags like [chuckles], [laughs], [excited], [whisper], [gasps], [sighs], [pause], [serious], [sad] genuinely like a real human — do NOT read the bracketed tags aloud."
-    )
+    # Pass ONLY the exact script text (never prose meta-instructions, which Gemini TTS can read aloud!).
+    # Inline vocal tags like [chuckles], [laughs], [sad], [whisper], [pause] are performed directly by the model.
     chosen_voice = voice_name or VOICE_PRESETS.get(lang, VOICE_PRESETS["en"])["gemini"]
     payload = {
-        "contents": [{"parts": [{"text": f"{style_hint}\n\nScript:\n{text}"}]}],
+        "contents": [{"parts": [{"text": str(text).strip()}]}],
         "generationConfig": {
             "responseModalities": ["AUDIO"],
             "speechConfig": {

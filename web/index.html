@@ -100,6 +100,14 @@
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
           <span>Connect Platforms</span>
         </button>
+        <button type="button" class="sb-item" data-pane="mcp">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 12h8M12 8v8"/><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><path d="M10 6.5h4.5a3 3 0 0 1 3 3V14M14 17.5H9.5a3 3 0 0 1-3-3V10"/></svg>
+          <span>MCP Connectors</span>
+        </button>
+        <button type="button" class="sb-item" data-pane="skills">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3-3 3 3"/></svg>
+          <span>Skills &amp; Plugins</span>
+        </button>
         <button type="button" class="sb-item" data-pane="schedules">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
           <span>Schedules</span>
@@ -192,6 +200,7 @@
                 <select id="chatVideoMode" aria-label="Video style">
                   <option value="motion_cards">Motion Cards</option>
                   <option value="kinetic_typo">Typography Reel</option>
+                  <option value="roblox_2d_story">Roblox 2D Story</option>
                   <option value="ai_story_cinema">AI Story / Kahani</option>
                   <option value="chat_whatsapp">WhatsApp Chat</option>
                   <option value="stock_broll">Stock B-Roll</option>
@@ -303,14 +312,25 @@
 
           <div class="surface-card" style="margin-top:20px">
             <div class="row-between">
-              <h3>Search Live Models (OpenRouter + HuggingFace)</h3>
+              <h3>Pre-Listed Live Catalog (42 Providers · 10,000+ Models)</h3>
               <span id="catalogSummary" class="muted-mono"></span>
             </div>
+            <div class="filter-row" id="catalogCatRow" style="margin:12px 0">
+              <button type="button" class="filter-pill active" data-cat="all">All Models</button>
+              <button type="button" class="filter-pill" data-cat="free">Free</button>
+              <button type="button" class="filter-pill" data-cat="llm">Text / LLM</button>
+              <button type="button" class="filter-pill" data-cat="image">Image</button>
+              <button type="button" class="filter-pill" data-cat="video">Video</button>
+              <button type="button" class="filter-pill" data-cat="audio">Audio / TTS</button>
+            </div>
             <div class="search-bar">
-              <input id="catalogSearch" type="text" placeholder="Search models (gemini, llama, qwen, claude, tts, flux…)" />
+              <input id="catalogSearch" type="text" placeholder="Search 10,000+ models (gemini, llama, qwen, claude, flux, wan, tts…)" />
               <button type="button" id="catalogSearchBtn" class="btn-primary">Search</button>
             </div>
             <div id="catalogList" class="model-list"></div>
+            <div class="row-btns" style="margin-top:14px;justify-content:center">
+              <button type="button" id="catalogMoreBtn" class="btn-tonal hidden">Load more models</button>
+            </div>
           </div>
         </div>
       </section>
@@ -337,6 +357,73 @@
               <div id="devPlatFields" class="form-grid"></div>
             </div>
           </details>
+        </div>
+      </section>
+
+      <!-- PANE: REMOTE MCP CONNECTORS (OAUTH / BEARER SIGN-IN) -->
+      <section id="pane-mcp" class="pane page-pane">
+        <div class="page-inner">
+          <div class="page-head">
+            <h2>Remote MCP Connectors (Sign-In / Token)</h2>
+            <p>Kisi bhi <strong>Remote HTTPS / SSE MCP server</strong> ko OAuth/Bearer token se jodo — har Gmail ka setup private rehta hai. <em>(Local PC <code>stdio</code>/<code>uvx</code> MCP browser se nahi chalta.)</em></p>
+          </div>
+          <div id="mcpPresetsGrid" class="brand-grid"></div>
+
+          <div class="surface-card" style="margin-top:20px">
+            <h3>Add / Test Remote MCP Server</h3>
+            <form id="mcpForm" class="form-grid">
+              <div class="field"><label for="mcpName">Connector Name</label><input id="mcpName" type="text" placeholder="e.g. GitHub MCP, Google Drive MCP" required /></div>
+              <div class="field"><label for="mcpAuthType">Auth Mode</label><select id="mcpAuthType"><option value="bearer">OAuth / Bearer Token</option><option value="none">Public / No Auth</option></select></div>
+              <div class="field wide"><label for="mcpUrl">Remote MCP HTTPS Endpoint</label><input id="mcpUrl" type="url" placeholder="https://api.githubcopilot.com/mcp/" required /></div>
+              <div class="field wide"><label for="mcpToken">OAuth Access / Bearer Token (private to signed-in Gmail)</label><input id="mcpToken" type="password" placeholder="Paste OAuth/Bearer token (optional for public MCP)…" autocomplete="off" /></div>
+              <div class="field wide row-btns">
+                <button type="submit" class="btn-primary">Test &amp; Connect MCP</button>
+                <span id="mcpStatus" class="muted-mono"></span>
+              </div>
+            </form>
+          </div>
+
+          <div class="surface-card" style="margin-top:20px">
+            <div class="row-between" style="margin-bottom:10px">
+              <h3>Connected MCP Servers (Private to this Gmail)</h3>
+              <span id="mcpCountBadge" class="pill-warn">0 connected</span>
+            </div>
+            <div id="mcpSavedList" class="saved-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANE: SKILLS (UPLOAD ONLY) & PLUGINS -->
+      <section id="pane-skills" class="pane page-pane">
+        <div class="page-inner">
+          <div class="page-head">
+            <h2>Skills (Upload Only) &amp; Plugins</h2>
+            <p>Apne custom <strong>Skill files</strong> (<code>.md</code>, <code>.txt</code>, <code>.json</code>) upload karo — Chat AI unhe follow karega. Plugins ko 1-click ON/OFF karo.</p>
+          </div>
+
+          <div class="surface-card">
+            <div class="row-between" style="margin-bottom:10px">
+              <h3>Upload Custom Skill (Private to this Gmail)</h3>
+              <span id="skillsCountBadge" class="pill-warn">0 uploaded</span>
+            </div>
+            <label class="upload-drop" for="skillFileInput">
+              <input id="skillFileInput" type="file" accept=".md,.txt,.json" hidden />
+              <strong>+ Choose Skill File to Upload (.md, .txt, .json)</strong>
+              <span>Sirf upload option · Private per Gmail · Max 60 KB per file</span>
+            </label>
+            <p id="skillStatus" class="muted-mono" style="margin:8px 0 0"></p>
+            <div id="skillsList" class="saved-list" style="margin-top:14px"></div>
+          </div>
+
+          <div class="surface-card" style="margin-top:20px">
+            <h3>Built-In &amp; Custom Plugins</h3>
+            <div id="pluginsGrid" class="cards-grid"></div>
+            <form id="customPluginForm" class="form-grid" style="margin-top:16px">
+              <div class="field"><label for="plugName">Custom Plugin Name</label><input id="plugName" type="text" placeholder="e.g. Telegram Alert" required /></div>
+              <div class="field"><label for="plugUrl">HTTPS Webhook URL</label><input id="plugUrl" type="url" placeholder="https://example.com/webhook" required /></div>
+              <div class="field wide"><button type="submit" class="btn-tonal">Add Custom Plugin</button></div>
+            </form>
+          </div>
         </div>
       </section>
 
@@ -367,6 +454,7 @@
                 <select id="crMode">
                   <option value="motion_cards">Motion Cards (Preview style)</option>
                   <option value="kinetic_typo">Typography Reel</option>
+                  <option value="roblox_2d_story">Roblox 2D Story (Animated)</option>
                   <option value="ai_story_cinema">AI Story / Kahani</option>
                   <option value="chat_whatsapp">WhatsApp Chat</option>
                   <option value="stock_broll">Stock B-Roll</option>

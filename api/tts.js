@@ -39,13 +39,17 @@ export default async function handler(req, res) {
 
   try {
     const body = await readBody(req);
-    const rawText = String(body.text || "").replace(/\*\*|`/g, "").trim().slice(0, 1200);
+    // Remove markdown noise while keeping natural inline vocal cues like [laughs]/[sighs]/[whisper]/[pause]
+    const cleanText = String(body.text || "")
+      .replace(/\*\*|__|`|#+\s*/g, "")
+      .replace(/\[([^\]]{25,})\]/g, "$1")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 1400);
     const apiKey = String(body.api_key || "").trim();
     const voiceName = String(body.voice_name || "Puck").trim() || "Puck";
-    const lang = String(body.lang || "hi").toLowerCase();
-    const mood = String(body.mood || "warm").toLowerCase();
 
-    if (!rawText) return json(res, 400, { ok: false, error: "Empty text." });
+    if (!cleanText) return json(res, 400, { ok: false, error: "Empty text." });
     if (!apiKey) {
       return json(res, 400, {
         ok: false,
@@ -54,13 +58,10 @@ export default async function handler(req, res) {
       });
     }
 
-    const stylePrompt =
-      lang === "en"
-        ? `Speak like a real, warm, expressive human friend (${mood} tone). Naturally convey emotion, laughs, sighs, gasps, sadness, excitement, and breathing pauses — never sound robotic, and never read bracketed tags aloud.`
-        : `Ek asli insaan ki tarah natural warm Hinglish mein baat karo (${mood} tone). Zarurat ke hisaab se hasna [chuckles]/[laughs], rona/udasi [sad]/[sighs], hairani [gasps], whisper aur natural pause genuinely feel karao — bilkul robotic mat lagna aur bracket tags mat padhna.`;
-
+    // FIX: Gemini TTS rejects systemInstruction (HTTP 400) and can read long meta-prompts aloud.
+    // Pass ONLY the exact clean message text so speechConfig voices it naturally without speaking instructions!
     const payload = {
-      contents: [{ parts: [{ text: `${stylePrompt}\n\nSpeak:\n${rawText}` }] }],
+      contents: [{ parts: [{ text: cleanText }] }],
       generationConfig: {
         responseModalities: ["AUDIO"],
         speechConfig: {

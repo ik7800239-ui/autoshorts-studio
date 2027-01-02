@@ -12,7 +12,7 @@ const TOOL_DECLARATIONS = [
         type: "object",
         properties: {
           topic: { type: "string", description: "Story topic, idea, or GitHub repo URL" },
-          video_mode: { type: "string", enum: ["motion_cards", "kinetic_typo", "ai_story_cinema", "chat_whatsapp", "stock_broll", "ai_video_api", "claude_skills"] },
+          video_mode: { type: "string", enum: ["motion_cards", "kinetic_typo", "roblox_2d_story", "ai_story_cinema", "chat_whatsapp", "stock_broll", "ai_video_api", "claude_skills"] },
           mood: { type: "string", enum: ["cinematic_dark", "horror_dark", "cinematic_gold", "neon_cyber", "warm_story"] },
           music_style: { type: "string", enum: ["lofi_pulse", "cinematic_epic", "horror_drone", "warm_piano", "upbeat_synth", "none"] },
           music_url: { type: "string", description: "Optional copyright-free direct https:// MP3/WAV URL" },
@@ -55,7 +55,7 @@ const TOOL_DECLARATIONS = [
         properties: {
           platform: { type: "string", enum: ["youtube", "instagram", "facebook", "tiktok"] },
           topic_niche: { type: "string", description: "Permanent content topic/niche for this platform" },
-          video_mode: { type: "string", enum: ["motion_cards", "kinetic_typo", "ai_story_cinema", "chat_whatsapp", "stock_broll", "ai_video_api", "claude_skills"] },
+          video_mode: { type: "string", enum: ["motion_cards", "kinetic_typo", "roblox_2d_story", "ai_story_cinema", "chat_whatsapp", "stock_broll", "ai_video_api", "claude_skills"] },
           mood: { type: "string", enum: ["cinematic_dark", "horror_dark", "cinematic_gold", "neon_cyber", "warm_story"] },
           music_style: { type: "string", enum: ["lofi_pulse", "cinematic_epic", "horror_drone", "warm_piano", "upbeat_synth", "none"] },
           voice_name: { type: "string", enum: ["", "Puck", "Charon", "Kore", "Fenrir", "Aoede"] },
@@ -169,13 +169,24 @@ export default async function handler(req, res) {
     const rulesSummary = Array.isArray(body.channel_rules) && body.channel_rules.length
       ? JSON.stringify(body.channel_rules.slice(0, 8)).slice(0, 900)
       : "none";
+    const skillsText = Array.isArray(body.skills) && body.skills.length
+      ? body.skills.slice(0, 6).map((s) => `[Skill: ${String(s.name || "custom").slice(0, 40)}] ${String(s.content || "").slice(0, 380)}`).join(" | ")
+      : "none";
+    const pluginsText = Array.isArray(body.plugins) && body.plugins.length
+      ? body.plugins.slice(0, 12).map((p) => String(p).slice(0, 40)).join(", ")
+      : "none";
+    const mcpText = Array.isArray(body.mcp_servers) && body.mcp_servers.length
+      ? body.mcp_servers.slice(0, 8).map((m) => `${String(m.name || "mcp").slice(0, 32)}(${Number(m.tools_count || 0)} tools)`).join(", ")
+      : "none";
 
     const sysPrompt = [
       "You are AutoShorts Studio AI Controller. Reply concisely in Hinglish (Hindi in Roman script mixed with clean English terms).",
       `Signed-in user ID is isolated. Active video_mode="${String(body.video_mode || "motion_cards")}", mood="${String(body.mood || "cinematic_dark")}", music_style="${String(body.music_style || "lofi_pulse")}", voice_name="${String(body.voice_name || "")}", design_preset="${String(body.design_preset || "")}".`,
       `Saved per-platform channel_rules: ${rulesSummary}.`,
+      `Active uploaded user skills: ${skillsText}.`,
+      `Active plugins: ${pluginsText}. Connected Remote MCP servers: ${mcpText}.`,
       "Use set_channel_rule whenever the user tells you what topic/style/music/time to use permanently for YouTube, Instagram, Facebook, or TikTok (even different topics per platform!).",
-      "Use create_video_job whenever the user wants to render/generate a video (supports motion_cards, kinetic_typo typography reels, ai_story_cinema kahani/stories, chat_whatsapp comedy chats, etc., plus background music_style and emotional human voices).",
+      "Use create_video_job whenever the user wants to render/generate a video (supports motion_cards, kinetic_typo typography reels, roblox_2d_story animated blocky 2D stories, ai_story_cinema kahani/stories, chat_whatsapp comedy chats, etc., plus background music_style and emotional human voices).",
       "Never pretend a cloud video finished rendering immediately — report truthfully whether dispatch succeeded or needs manual GitHub Actions trigger.",
       body.state_summary ? `Workspace summary: ${String(body.state_summary).slice(0, 500)}` : "",
     ].filter(Boolean).join(" ");

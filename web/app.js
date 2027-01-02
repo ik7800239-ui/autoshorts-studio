@@ -82,8 +82,40 @@
     { key: "novita", name: "Novita AI", hint: "LLM + media", base: "https://api.novita.ai/v3/openai", model: "meta-llama/llama-3.3-70b-instruct" },
     { key: "ghmodels", name: "GitHub Models", hint: "Free w/ GH PAT", base: "https://models.inference.ai.azure.com", model: "gpt-4o-mini" },
     { key: "azure", name: "Azure OpenAI", hint: "Enterprise GPT", base: "https://YOUR_RESOURCE.openai.azure.com/openai/v1", model: "gpt-4o-mini" },
+    { key: "qwen", name: "Alibaba Qwen", hint: "Qwen Max & Coder", base: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1", model: "qwen-max" },
+    { key: "zhipu", name: "Zhipu GLM", hint: "GLM-4-Flash free", base: "https://open.bigmodel.cn/api/paas/v4", model: "glm-4-flash" },
+    { key: "moonshot", name: "Moonshot Kimi", hint: "Long-context Kimi", base: "https://api.moonshot.cn/v1", model: "moonshot-v1-32k" },
+    { key: "yi", name: "01.AI Yi", hint: "Yi-Lightning", base: "https://api.lingyiwanwu.com/v1", model: "yi-lightning" },
+    { key: "minimax", name: "MiniMax", hint: "Text, Voice & Video", base: "https://api.minimax.chat/v1", model: "abab6.5s-chat" },
+    { key: "ai21", name: "AI21 Jamba", hint: "Long context", base: "https://api.ai21.com/studio/v1", model: "jamba-1.5-mini" },
+    { key: "chutes", name: "Chutes AI", hint: "Open-weight API", base: "https://llm.chutes.ai/v1", model: "deepseek-ai/DeepSeek-V3" },
+    { key: "featherless", name: "Featherless AI", hint: "4,000+ HF models", base: "https://api.featherless.ai/v1", model: "meta-llama/Meta-Llama-3.1-70B-Instruct" },
+    { key: "requesty", name: "Requesty", hint: "Multi-LLM router", base: "https://router.requesty.ai/v1", model: "openai/gpt-4o-mini" },
+    { key: "vercel-ai", name: "Vercel AI Gateway", hint: "Unified gateway", base: "https://ai-gateway.vercel.sh/v1", model: "openai/gpt-4o-mini" },
+    { key: "glhf", name: "GLHF Proxy", hint: "Any HF model", base: "https://glhf.chat/api/openai/v1", model: "hf:meta-llama/Llama-3.3-70B-Instruct" },
+    { key: "lepton", name: "Lepton AI", hint: "Fast open models", base: "https://llama3-3-70b.lepton.run/api/v1", model: "llama3-3-70b" },
+    { key: "kluster", name: "Kluster AI", hint: "Batch & realtime", base: "https://api.kluster.ai/v1", model: "klusterai/Meta-Llama-3.3-70B-Instruct-Turbo" },
     { key: "lmstudio", name: "LM Studio", hint: "Local desktop", base: "http://127.0.0.1:1234/v1", model: "local-model" },
     { key: "custom", name: "Custom Provider", hint: "Any OpenAI URL", base: "", model: "" },
+  ];
+
+  const MCP_PRESETS = [
+    { key: "gdrive", name: "Google Drive MCP", hint: "Files & 5 TB backup", url: "https://drive.googleapis.com/mcp", auth: "bearer" },
+    { key: "ghmodels", name: "GitHub MCP", hint: "Repos, Actions & PRs", url: "https://api.githubcopilot.com/mcp/", auth: "bearer" },
+    { key: "custom", name: "Notion MCP", hint: "Pages & scripts DB", url: "https://mcp.notion.com/mcp", auth: "bearer" },
+    { key: "custom", name: "Slack MCP", hint: "Alerts & approvals", url: "https://mcp.slack.com/mcp", auth: "bearer" },
+    { key: "custom", name: "Figma MCP", hint: "Frames & thumbnails", url: "https://mcp.figma.com/mcp", auth: "bearer" },
+    { key: "custom", name: "Linear MCP", hint: "Tasks & sprints", url: "https://mcp.linear.app/sse", auth: "bearer" },
+    { key: "cloudflare", name: "Monetag MCP", hint: "Sites & stats", url: "https://mcp.monetag.com", auth: "bearer" },
+    { key: "custom", name: "Custom Remote MCP", hint: "Any HTTPS / SSE URL", url: "", auth: "bearer" },
+  ];
+
+  const DEFAULT_PLUGINS = [
+    { id: "github_research", name: "GitHub & HN Auto Research", desc: "Trending AI repos aur topics automatically research kare.", enabled: true },
+    { id: "emotion_tags", name: "Human Voice Emotion Tags", desc: "Natural laughs, whispers aur pauses add kare.", enabled: true },
+    { id: "safe_captions", name: "Safe-Area Caption Guard", desc: "Shorts / Reels UI ke peeche text chhupne na de.", enabled: true },
+    { id: "auto_seo", name: "Auto SEO & Hashtags", desc: "High-CTR titles, tags & descriptions auto-draft kare.", enabled: true },
+    { id: "gdrive_archive", name: "Google Drive Archive", desc: "Final MP4 aur posters 5 TB Drive folder mein save kare.", enabled: false },
   ];
 
   const QUICK_MODELS = {
@@ -101,6 +133,8 @@
     agents: "4 Agents",
     providers: "AI Providers",
     platforms: "Connect Platforms",
+    mcp: "MCP Connectors",
+    skills: "Skills & Plugins",
     schedules: "Schedules",
     library: "Library",
   };
@@ -118,13 +152,13 @@
     { slug: "loop-cover", name: "Loop Cover Reel", cat: "promo", src: "MIT · motion-graphics", desc: "Tight hypnotic looping hook visual.", mode: "kinetic_typo", mood: "neon_cyber", music: "upbeat_synth", grad: "linear-gradient(135deg,#0c4a6e,#4f46e5)" },
     { slug: "motion-effects", name: "Motion Effects Pack", cat: "promo", src: "MIT · motion-graphics", desc: "UI search-to-results style motion cards.", mode: "motion_cards", mood: "cinematic_dark", music: "upbeat_synth", grad: "linear-gradient(135deg,#111827,#059669)" },
     // artemnovitckii/claude-animation-skills (MIT — Viral Animations)
-    { slug: "ps2", name: "PS2 Retro Scene", cat: "animation", src: "MIT · claude-anim", desc: "Classic PlayStation-2 vibe story & radar.", mode: "ai_story_cinema", mood: "neon_cyber", music: "upbeat_synth", grad: "linear-gradient(135deg,#172554,#2563eb)" },
-    { slug: "sims", name: "Sims Life-Sim", cat: "animation", src: "MIT · claude-anim", desc: "2004 life-sim comedy story aesthetic.", mode: "ai_story_cinema", mood: "warm_story", music: "warm_piano", grad: "linear-gradient(135deg,#065f46,#10b981)" },
-    { slug: "roblox", name: "Roblox Story", cat: "animation", src: "MIT · claude-anim", desc: "Blocky game-world viral one-word captions.", mode: "ai_story_cinema", mood: "neon_cyber", music: "upbeat_synth", grad: "linear-gradient(135deg,#7f1d1d,#ef4444)" },
+    { slug: "ps2", name: "PS2 Retro Scene", cat: "animation", src: "MIT · claude-anim", desc: "Animated blocky retro story with radar vibe.", mode: "roblox_2d_story", mood: "neon_cyber", music: "upbeat_synth", grad: "linear-gradient(135deg,#172554,#2563eb)" },
+    { slug: "sims", name: "Sims Life-Sim", cat: "animation", src: "MIT · claude-anim", desc: "Animated 2D life-sim comedy characters.", mode: "roblox_2d_story", mood: "warm_story", music: "warm_piano", grad: "linear-gradient(135deg,#065f46,#10b981)" },
+    { slug: "roblox", name: "Roblox 2D Story", cat: "animation", src: "Native + MIT · Anim", desc: "Walking, blinking & talking blocky 2D characters!", mode: "roblox_2d_story", mood: "neon_cyber", music: "upbeat_synth", grad: "linear-gradient(135deg,#7f1d1d,#ef4444)" },
     { slug: "anthropic", name: "Anthropic Horizon", cat: "animation", src: "MIT · claude-anim", desc: "Calm poetic launch film look.", mode: "kinetic_typo", mood: "warm_story", music: "warm_piano", grad: "linear-gradient(135deg,#431407,#d97757)" },
     { slug: "vox", name: "Vox Paper Collage", cat: "animation", src: "MIT · claude-anim", desc: "Pop-up map, red yarn & highlighter feel.", mode: "motion_cards", mood: "cinematic_gold", music: "lofi_pulse", grad: "linear-gradient(135deg,#292524,#eab308)" },
-    { slug: "low-poly", name: "Low-Poly 3D", cat: "animation", src: "MIT · claude-anim", desc: "Chunky PS1-era atmospheric storytelling.", mode: "ai_story_cinema", mood: "cinematic_dark", music: "lofi_pulse", grad: "linear-gradient(135deg,#1e293b,#64748b)" },
-    { slug: "minecraft", name: "Minecraft Voxel", cat: "animation", src: "MIT · claude-anim", desc: "Block-by-block build & gaming reel vibe.", mode: "ai_story_cinema", mood: "warm_story", music: "upbeat_synth", grad: "linear-gradient(135deg,#14532d,#65a30d)" },
+    { slug: "low-poly", name: "Low-Poly 3D", cat: "animation", src: "MIT · claude-anim", desc: "Animated blocky atmospheric storytelling.", mode: "roblox_2d_story", mood: "cinematic_dark", music: "lofi_pulse", grad: "linear-gradient(135deg,#1e293b,#64748b)" },
+    { slug: "minecraft", name: "Minecraft Voxel", cat: "animation", src: "MIT · claude-anim", desc: "Animated voxel characters & gaming story.", mode: "roblox_2d_story", mood: "warm_story", music: "upbeat_synth", grad: "linear-gradient(135deg,#14532d,#65a30d)" },
     { slug: "zach-3d-films", name: "Zach 3D What-If", cat: "animation", src: "MIT · claude-anim", desc: "3D curiosity explainer synced to voice.", mode: "ai_story_cinema", mood: "cinematic_gold", music: "cinematic_epic", grad: "linear-gradient(135deg,#312e81,#f59e0b)" },
     { slug: "kurzgesagt", name: "Kurzgesagt Space", cat: "animation", src: "MIT · claude-anim", desc: "Glowing flat-vector space & science style.", mode: "ai_story_cinema", mood: "neon_cyber", music: "upbeat_synth", grad: "linear-gradient(135deg,#1e1b4b,#06b6d4)" },
     { slug: "dan-koe", name: "Dan Koe Minimal", cat: "animation", src: "MIT · claude-anim", desc: "Clean B&W philosophical typography flow.", mode: "kinetic_typo", mood: "cinematic_dark", music: "warm_piano", grad: "linear-gradient(135deg,#09090b,#3f3f46)" },
@@ -139,7 +173,12 @@
     { slug: "native-horror-kahani", name: "Horror Kahani Cinema", cat: "native", src: "Native · 1080×1920", desc: "Dark AI scenes + Ken Burns + Horror Drone.", mode: "ai_story_cinema", mood: "horror_dark", music: "horror_drone", grad: "linear-gradient(135deg,#1c0a0a,#991b1b)" },
     { slug: "native-whatsapp-chat", name: "WhatsApp Chat Comedy", cat: "native", src: "Native · 1080×1920", desc: "Animated chat bubbles synced to funny voice.", mode: "chat_whatsapp", mood: "warm_story", music: "lofi_pulse", grad: "linear-gradient(135deg,#064e3b,#22c55e)" },
     { slug: "native-warm-story", name: "Emotional Story Reel", cat: "native", src: "Native · 1080×1920", desc: "Warm story visuals + Piano + expressive TTS.", mode: "ai_story_cinema", mood: "warm_story", music: "warm_piano", grad: "linear-gradient(135deg,#451a03,#f59e0b)" },
+    { slug: "native-roblox-2d", name: "Roblox 2D Animated Story", cat: "native", src: "Native · 1080×1920", desc: "2 blocky chars walking, blinking, lip-syncing!", mode: "roblox_2d_story", mood: "neon_cyber", music: "upbeat_synth", grad: "linear-gradient(135deg,#1d4ed8,#ef4444)" },
   ];
+
+  let catalogCat = "all";
+  let catalogOffset = 0;
+  let catalogQuery = "";
 
   let activeDesignPreset = "";
   let designFilter = "all";
@@ -313,6 +352,32 @@
     return "";
   }
 
+  const skillsKey = (uid = activeUid()) => `as_v9_skills_${uid}`;
+  const pluginsKey = (uid = activeUid()) => `as_v9_plugins_${uid}`;
+  const mcpKey = (uid = activeUid()) => `as_v9_mcp_${uid}`;
+
+  function loadSkills() {
+    if (!currentUser?.uid) return [];
+    try { const d = JSON.parse(localStorage.getItem(skillsKey()) || "[]"); return Array.isArray(d) ? d : []; }
+    catch { return []; }
+  }
+  function saveSkills(list) { if (currentUser?.uid) localStorage.setItem(skillsKey(), JSON.stringify(list)); }
+  function loadPlugins() {
+    if (!currentUser?.uid) return DEFAULT_PLUGINS.map((p) => ({ ...p }));
+    try {
+      const d = JSON.parse(localStorage.getItem(pluginsKey()) || "null");
+      if (Array.isArray(d) && d.length) return d;
+    } catch {}
+    return DEFAULT_PLUGINS.map((p) => ({ ...p }));
+  }
+  function savePlugins(list) { if (currentUser?.uid) localStorage.setItem(pluginsKey(), JSON.stringify(list)); }
+  function loadMcp() {
+    if (!currentUser?.uid) return [];
+    try { const d = JSON.parse(localStorage.getItem(mcpKey()) || "[]"); return Array.isArray(d) ? d : []; }
+    catch { return []; }
+  }
+  function saveMcp(list) { if (currentUser?.uid) localStorage.setItem(mcpKey(), JSON.stringify(list)); }
+
   function wipeSessionUI() {
     stopRunPoller();
     Object.keys(platTokens).forEach((k) => { platTokens[k] = ""; });
@@ -320,11 +385,11 @@
     latestVideo = null;
     activeDesignPreset = "";
     $("activeDesignBar")?.classList.add("hidden");
-    ["messagesList", "agentsGrid", "savedProvidersList", "platformsGrid", "channelRulesList", "schedulesList", "libraryGrid"].forEach((id) => {
+    ["messagesList", "agentsGrid", "savedProvidersList", "platformsGrid", "mcpSavedList", "skillsList", "pluginsGrid", "channelRulesList", "schedulesList", "libraryGrid"].forEach((id) => {
       const el = $(id);
       if (el) el.innerHTML = "";
     });
-    ["cpName", "cpModel", "cpBaseUrl", "cpKey", "cpStatus", "platGlobalStatus"].forEach((id) => {
+    ["cpName", "cpModel", "cpBaseUrl", "cpKey", "cpStatus", "platGlobalStatus", "mcpName", "mcpUrl", "mcpToken", "mcpStatus", "skillStatus"].forEach((id) => {
       const el = $(id);
       if (!el) return;
       if ("value" in el) el.value = "";
@@ -449,6 +514,10 @@
     renderChatModelSwitcher();
     renderSidebarGift();
     renderPlatforms();
+    renderMcpPresets();
+    renderMcpSaved();
+    renderSkills();
+    renderPlugins();
     renderChannelRules();
     renderSchedules();
     renderLibrary();
@@ -459,7 +528,7 @@
     } else {
       $("welcomeHero").classList.remove("hidden");
     }
-    searchCatalog("");
+    searchCatalog("", false);
   }
 
   function switchPane(name) {
@@ -817,12 +886,130 @@
       </div>`;
   }
 
-  async function searchCatalog(q) {
-    $("catalogSummary").textContent = "Loading…";
+  function renderMcpPresets() {
+    const g = $("mcpPresetsGrid");
+    if (!g) return;
+    g.innerHTML = MCP_PRESETS.map((m, i) => `
+      <button type="button" class="brand-card" data-mcp-idx="${i}">
+        <div class="logo-box">${LOGOS[m.key] || LOGOS.custom}</div>
+        <div><strong>${esc(m.name)}</strong><span>${esc(m.hint)}</span></div>
+      </button>`).join("");
+    g.querySelectorAll("[data-mcp-idx]").forEach((b) => b.addEventListener("click", () => {
+      const m = MCP_PRESETS[Number(b.dataset.mcpIdx)];
+      if (!m) return;
+      $("mcpName").value = m.name === "Custom Remote MCP" ? "" : m.name;
+      $("mcpUrl").value = m.url;
+      $("mcpAuthType").value = m.auth;
+      $("mcpStatus").textContent = `${m.name} selected — add OAuth/Bearer token & click Test & Connect.`;
+      ($("mcpUrl").value ? $("mcpToken") : $("mcpUrl")).focus();
+    }));
+  }
+
+  function renderMcpSaved() {
+    const list = loadMcp();
+    const badge = $("mcpCountBadge");
+    if (badge) {
+      badge.textContent = `${list.length} connected`;
+      badge.className = list.length ? "pill-ok" : "pill-warn";
+    }
+    const box = $("mcpSavedList");
+    if (!box) return;
+    if (!list.length) {
+      box.innerHTML = `<p class="item-desc">Abhi koi Remote MCP connected nahi hai. Upar se preset select karke HTTPS endpoint &amp; OAuth token se connect karo.</p>`;
+      return;
+    }
+    box.innerHTML = list.map((m) => `
+      <div class="saved-prov-row active">
+        <div class="saved-prov-meta">
+          <div class="logo-box">${LOGOS.custom}</div>
+          <div>
+            <strong>${esc(m.name)} <span class="pill-ok">${Number(m.tools_count || 0)} tools</span></strong>
+            <span>${esc(m.url)} · ${m.token ? esc(maskKey(m.token)) : "public"}</span>
+          </div>
+        </div>
+        <button type="button" class="btn-outline del-mcp-btn" data-id="${esc(m.id)}">Disconnect</button>
+      </div>`).join("");
+    box.querySelectorAll(".del-mcp-btn").forEach((b) => b.addEventListener("click", () => {
+      saveMcp(loadMcp().filter((x) => x.id !== b.dataset.id));
+      renderMcpSaved();
+    }));
+  }
+
+  function renderSkills() {
+    const list = loadSkills();
+    const badge = $("skillsCountBadge");
+    if (badge) {
+      badge.textContent = `${list.length} uploaded`;
+      badge.className = list.length ? "pill-ok" : "pill-warn";
+    }
+    const box = $("skillsList");
+    if (!box) return;
+    if (!list.length) {
+      box.innerHTML = `<p class="item-desc">Abhi koi skill file upload nahi hui hai. Upar se <code>.md</code>, <code>.txt</code> ya <code>.json</code> skill upload karo.</p>`;
+      return;
+    }
+    box.innerHTML = list.map((s) => `
+      <div class="saved-prov-row ${s.active !== false ? "active" : ""}">
+        <div class="saved-prov-meta">
+          <div class="logo-box">${LOGOS.claude}</div>
+          <div>
+            <strong>${esc(s.name)} <span class="${s.active !== false ? "pill-ok" : "pill-idle"}">${s.active !== false ? "Active" : "Paused"}</span></strong>
+            <span>${esc(String(s.content || "").slice(0, 90))}… (${Math.max(1, Math.round((s.size || 0) / 1024))} KB)</span>
+          </div>
+        </div>
+        <div class="auth-btn-row">
+          <button type="button" class="btn-tonal tog-skill-btn" data-id="${esc(s.id)}">${s.active !== false ? "Pause" : "Enable"}</button>
+          <button type="button" class="btn-outline del-skill-btn" data-id="${esc(s.id)}">Delete</button>
+        </div>
+      </div>`).join("");
+    box.querySelectorAll(".tog-skill-btn").forEach((b) => b.addEventListener("click", () => {
+      const cur = loadSkills();
+      const h = cur.find((x) => x.id === b.dataset.id);
+      if (h) h.active = h.active === false;
+      saveSkills(cur); renderSkills();
+    }));
+    box.querySelectorAll(".del-skill-btn").forEach((b) => b.addEventListener("click", () => {
+      saveSkills(loadSkills().filter((x) => x.id !== b.dataset.id));
+      renderSkills();
+    }));
+  }
+
+  function renderPlugins() {
+    const box = $("pluginsGrid");
+    if (!box) return;
+    const list = loadPlugins();
+    box.innerHTML = list.map((p) => `
+      <div class="item-card">
+        <div class="toggle-row">
+          <strong style="font-size:14px">${esc(p.name)}</strong>
+          <label class="toggle-switch">
+            <input type="checkbox" data-plug-id="${esc(p.id)}" ${p.enabled ? "checked" : ""} />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <p class="item-desc">${esc(p.desc || p.url || "Custom plugin")}</p>
+        ${p.custom ? `<button type="button" class="btn-outline del-plug-btn" data-id="${esc(p.id)}" style="align-self:flex-start">Remove</button>` : ""}
+      </div>`).join("");
+    box.querySelectorAll("[data-plug-id]").forEach((cb) => cb.addEventListener("change", () => {
+      const cur = loadPlugins();
+      const h = cur.find((x) => x.id === cb.dataset.plugId);
+      if (h) h.enabled = cb.checked;
+      savePlugins(cur);
+    }));
+    box.querySelectorAll(".del-plug-btn").forEach((b) => b.addEventListener("click", () => {
+      savePlugins(loadPlugins().filter((x) => x.id !== b.dataset.id));
+      renderPlugins();
+    }));
+  }
+
+  async function searchCatalog(q, append = false) {
+    catalogQuery = q;
+    if (!append) catalogOffset = 0;
+    $("catalogSummary").textContent = append ? "Loading more…" : "Loading 10,000+ index…";
     try {
       let data = null;
       try {
-        const r = await fetch(`${API_BASE}/api/catalog?q=${encodeURIComponent(q)}&limit=24`);
+        const r = await fetch(`${API_BASE}/api/catalog?q=${encodeURIComponent(q)}&cat=${encodeURIComponent(catalogCat)}&offset=${catalogOffset}&limit=48`);
         if (r.ok) data = await r.json();
       } catch {}
       if (!data) {
@@ -830,23 +1017,40 @@
         const j2 = await r2.json();
         const all = (j2.data || []).map((m) => ({
           id: m.id, provider: String(m.id).split("/")[0], base_url: "https://openrouter.ai/api/v1",
-          free: String(m.pricing?.prompt || "1") === "0",
+          free: String(m.pricing?.prompt || "1") === "0", category: "llm",
         }));
         const ql = q.toLowerCase();
-        data = { total_live_models: all.length, models: (ql ? all.filter((m) => m.id.toLowerCase().includes(ql)) : all).slice(0, 18) };
+        const f = all.filter((m) => (!ql || m.id.toLowerCase().includes(ql)) && (catalogCat !== "free" || m.free));
+        data = { total_live_models: f.length, hub_index_hint: "10,000+", models: f.slice(catalogOffset, catalogOffset + 48) };
       }
-      $("catalogSummary").textContent = `${data.total_live_models || 0}+ live models`;
-      $("catalogList").innerHTML = (data.models || []).map((m) => `
+      const rows = data.models || [];
+      $("catalogSummary").textContent = `${data.total_live_models || rows.length} matched · ${data.hub_index_hint || "10,000+"} Hub models`;
+      const html = rows.map((m) => `
         <div class="item-card">
           <div class="item-head"><span class="item-title" style="font-size:12.5px;word-break:break-all">${esc(m.id)}</span><span class="${m.free ? "pill-ok" : "pill-idle"}">${m.free ? "Free" : esc(m.provider)}</span></div>
+          <div class="muted-mono">${esc(m.source || m.provider)} · ${esc(m.category || "llm")}</div>
           <button type="button" class="btn-tonal pick-m" data-base="${esc(m.base_url)}" data-model="${esc(m.id)}">Use model</button>
         </div>`).join("");
-      $("catalogList").querySelectorAll(".pick-m").forEach((b) => b.addEventListener("click", () => {
-        $("cpName").value = b.dataset.model.split("/")[0] || "Custom";
-        $("cpBaseUrl").value = b.dataset.base;
-        $("cpModel").value = b.dataset.model;
-        $("cpStatus").textContent = "Loaded above — add API key & save.";
-      }));
+      if (append) $("catalogList").insertAdjacentHTML("beforeend", html);
+      else $("catalogList").innerHTML = html || `<p class="item-desc">No models matched — try another keyword like <code>llama</code>, <code>flux</code>, <code>qwen</code>, or <code>tts</code>.</p>`;
+
+      $("catalogList").querySelectorAll(".pick-m").forEach((b) => {
+        if (b.dataset.bound) return;
+        b.dataset.bound = "1";
+        b.addEventListener("click", () => {
+          $("cpName").value = b.dataset.model.split("/")[0] || "Custom";
+          $("cpBaseUrl").value = b.dataset.base;
+          $("cpModel").value = b.dataset.model;
+          $("cpStatus").textContent = "Loaded above — add API key & save.";
+          $("cpKey")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+      });
+      const moreBtn = $("catalogMoreBtn");
+      if (moreBtn) {
+        const hasMore = (catalogOffset + rows.length) < Number(data.total_live_models || 0);
+        moreBtn.classList.toggle("hidden", !hasMore);
+      }
+      catalogOffset += rows.length;
     } catch (e) {
       $("catalogSummary").textContent = e.message;
     }
@@ -999,6 +1203,9 @@
           voice_name: $("chatVoice")?.value || "",
           design_preset: activeDesignPreset,
           channel_rules: curState.channel_rules || [],
+          skills: loadSkills().filter((s) => s.active !== false).slice(0, 6).map((s) => ({ name: s.name, content: s.content })),
+          plugins: loadPlugins().filter((p) => p.enabled).map((p) => p.name),
+          mcp_servers: loadMcp().map((m) => ({ name: m.name, tools_count: m.tools_count || 0 })),
           state_summary: summary,
         }),
       });
@@ -1225,8 +1432,81 @@
       $("copyOriginBtn").textContent = "Copied";
       setTimeout(() => ($("copyOriginBtn").textContent = "Copy"), 1500);
     });
-    $("catalogSearchBtn").addEventListener("click", () => searchCatalog($("catalogSearch").value.trim()));
-    $("catalogSearch").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); searchCatalog($("catalogSearch").value.trim()); } });
+    $("catalogSearchBtn").addEventListener("click", () => searchCatalog($("catalogSearch").value.trim(), false));
+    $("catalogSearch").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); searchCatalog($("catalogSearch").value.trim(), false); } });
+    $("catalogMoreBtn")?.addEventListener("click", () => searchCatalog(catalogQuery, true));
+    document.querySelectorAll("#catalogCatRow .filter-pill").forEach((b) => {
+      b.addEventListener("click", () => {
+        catalogCat = b.dataset.cat || "all";
+        document.querySelectorAll("#catalogCatRow .filter-pill").forEach((x) => x.classList.toggle("active", x === b));
+        searchCatalog($("catalogSearch").value.trim(), false);
+      });
+    });
+
+    $("mcpForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = $("mcpName").value.trim();
+      const url = $("mcpUrl").value.trim();
+      const token = $("mcpAuthType").value === "none" ? "" : $("mcpToken").value.trim();
+      if (!name || !url) return;
+      $("mcpStatus").textContent = "Probing Remote MCP server…";
+      try {
+        const idToken = await getFirebaseIdToken();
+        if (!idToken) { $("mcpStatus").textContent = "Sign in with Google/Email first."; return; }
+        const r = await fetch(`${API_BASE}/api/mcp`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+          body: JSON.stringify({ action: "probe", url, token }),
+        });
+        const d = await r.json();
+        if (!r.ok || !d.ok) {
+          $("mcpStatus").textContent = d.error || `MCP error (HTTP ${r.status})`;
+          return;
+        }
+        const cur = loadMcp().filter((x) => x.url !== url);
+        cur.unshift({ id: `mcp-${Date.now()}`, name, url, token, tools_count: d.tools_count || 0, tools: (d.tools || []).slice(0, 15) });
+        saveMcp(cur);
+        $("mcpToken").value = "";
+        $("mcpStatus").textContent = `Connected ${name}! Discovered ${d.tools_count || 0} tools.`;
+        renderMcpSaved();
+      } catch (err) {
+        $("mcpStatus").textContent = err.message;
+      }
+    });
+
+    $("skillFileInput")?.addEventListener("change", async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      if (f.size > 61440) {
+        $("skillStatus").textContent = "File too large (max 60 KB per skill).";
+        e.target.value = "";
+        return;
+      }
+      try {
+        const content = await f.text();
+        const cur = loadSkills();
+        cur.unshift({ id: `sk-${Date.now()}`, name: f.name, size: f.size, content: content.slice(0, 8000), active: true });
+        saveSkills(cur);
+        $("skillStatus").textContent = `Uploaded "${f.name}" privately for ${currentUser?.sub || "this account"}!`;
+        renderSkills();
+      } catch (err) {
+        $("skillStatus").textContent = err.message;
+      }
+      e.target.value = "";
+    });
+
+    $("customPluginForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = $("plugName").value.trim();
+      const url = $("plugUrl").value.trim();
+      if (!name || !/^https:\/\//i.test(url)) return;
+      const cur = loadPlugins();
+      cur.push({ id: `plug-${Date.now()}`, name, url, desc: url, enabled: true, custom: true });
+      savePlugins(cur);
+      $("plugName").value = "";
+      $("plugUrl").value = "";
+      renderPlugins();
+    });
     $("testProviderBtn").addEventListener("click", async () => {
       $("cpStatus").textContent = "Testing…";
       try {

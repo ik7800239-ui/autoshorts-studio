@@ -23,7 +23,7 @@ on:
         required: false
         default: "motion_cards"
         type: choice
-        options: [motion_cards, kinetic_typo, ai_story_cinema, chat_whatsapp, stock_broll, ai_video_api, claude_skills]
+        options: [motion_cards, kinetic_typo, roblox_2d_story, ai_story_cinema, chat_whatsapp, stock_broll, ai_video_api, claude_skills]
       mood:
         description: "Mood / color grade for cinematic modes"
         required: false
