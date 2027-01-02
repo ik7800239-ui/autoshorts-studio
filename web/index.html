@@ -110,6 +110,8 @@
         </button>
       </div>
 
+      <div id="sidebarGiftSlot" class="sb-gift"></div>
+
       <div class="sb-footer">
         <div class="user-row">
           <div id="userAvatar" class="avatar">A</div>
@@ -184,6 +186,9 @@
             <input id="chatInput" type="text" placeholder="Ask AutoShorts to create a video, change schedule, or switch provider…" autocomplete="off" />
             <div class="composer-bottom">
               <div class="composer-pills">
+                <select id="chatModelSelect" aria-label="Chat model">
+                  <option value="">Model: Add API Key</option>
+                </select>
                 <select id="chatVideoMode" aria-label="Video style">
                   <option value="motion_cards">Motion Cards</option>
                   <option value="kinetic_typo">Typography Reel</option>

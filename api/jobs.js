@@ -9,6 +9,68 @@ export default async function handler(req, res) {
   if (!user) return json(res, 401, { ok: false, error: "Firebase Sign-In required." });
 
   try {
+    const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
+    if (req.method === "GET" && url.searchParams.get("action") === "runs") {
+      const pat = (process.env.GITHUB_DISPATCH_TOKEN || "").trim();
+      const repo = (process.env.GITHUB_REPO || "ik7800239-ui/autoshorts-studio").trim();
+      if (!pat) {
+        return json(res, 200, { ok: false, skipped: true, reason: "GITHUB_DISPATCH_TOKEN not set", runs: [] });
+      }
+      const ghHeaders = {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${pat}`,
+        "X-GitHub-Api-Version": "2022-11-28",
+      };
+      const rr = await fetch(`https://api.github.com/repos/${repo}/actions/runs?per_page=5`, {
+        headers: ghHeaders,
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!rr.ok) {
+        return json(res, 502, { ok: false, error: `GitHub API HTTP ${rr.status}`, runs: [] });
+      }
+      const rj = await rr.json();
+      const rawRuns = (rj.workflow_runs || []).filter((w) => !String(w.name || "").toLowerCase().includes("pages"));
+      const runs = [];
+      for (let i = 0; i < Math.min(4, rawRuns.length); i++) {
+        const w = rawRuns[i];
+        let steps = [];
+        let progressPct = w.status === "completed" ? 100 : w.status === "queued" ? 10 : 35;
+        let currentStep = w.status === "queued" ? "Queued on GitHub Actions..." : (w.conclusion || w.status);
+        if (i === 0) {
+          try {
+            const jr = await fetch(`https://api.github.com/repos/${repo}/actions/runs/${w.id}/jobs`, {
+              headers: ghHeaders,
+              signal: AbortSignal.timeout(8000),
+            });
+            if (jr.ok) {
+              const jj = await jr.json();
+              const job = jj?.jobs?.[0];
+              if (job?.steps?.length) {
+                steps = job.steps.map((s) => ({ name: s.name, status: s.status, conclusion: s.conclusion }));
+                const done = steps.filter((s) => s.status === "completed").length;
+                const active = steps.find((s) => s.status === "in_progress");
+                progressPct = w.status === "completed" ? 100 : Math.min(95, Math.max(12, Math.round((done / steps.length) * 100)));
+                currentStep = active ? active.name : (w.status === "completed" ? (w.conclusion === "success" ? "Video ready!" : `Finished (${w.conclusion})`) : currentStep);
+              }
+            }
+          } catch {}
+        }
+        runs.push({
+          id: w.id,
+          name: w.name,
+          status: w.status,
+          conclusion: w.conclusion,
+          created_at: w.created_at,
+          updated_at: w.updated_at,
+          html_url: w.html_url,
+          progress_pct: progressPct,
+          current_step: currentStep,
+          steps,
+        });
+      }
+      return json(res, 200, { ok: true, runs });
+    }
+
     if (req.method === "POST") {
       const body = await readBody(req);
       if (body.action === "dispatch") {

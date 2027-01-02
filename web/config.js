@@ -18,4 +18,14 @@ window.AUTOSHORTS_CONFIG = {
     ? "https://autoshorts-studio-ochre.vercel.app"
     : "",
   githubRepo: "ik7800239-ui/autoshorts-studio",
+  // Strict family-safe, zero-popunder monetization config (no 18+, adult, dating, gambling, or popunders)
+  ads: {
+    familySafeOnly: true,
+    allowPopunders: false,
+    monetagSiteId: "3652221",
+    messageSponsorUrl: "",
+    messageSponsorLabel: "Sponsored · Family-Safe Partner Slot",
+    sidebarGiftUrl: "",
+    sidebarGiftLabel: "Bonus · Creator Perks",
+  },
 };

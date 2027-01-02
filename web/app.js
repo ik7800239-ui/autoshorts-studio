@@ -31,6 +31,20 @@
     fal: `<svg viewBox="0 0 24 24" width="20" height="20"><rect x="3" y="3" width="18" height="18" rx="4" fill="#6D28D9"/><path d="M8 16L12 7l4 9h-2.4l-1.6-4-1.6 4H8z" fill="#fff"/></svg>`,
     replicate: `<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 4h16v3.2H7.2V20H4V4zm6.4 6.4H20v3.2h-6.4V20h-3.2v-9.6zm6.4 6.4H20V20h-3.2v-3.2z" fill="#1F1F1F"/></svg>`,
     ollama: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="14" rx="6" ry="7"/><path d="M8.5 8 7.5 4M15.5 8l1-4"/><circle cx="10" cy="13" r=".9" fill="currentColor"/><circle cx="14" cy="13" r=".9" fill="currentColor"/></svg>`,
+    nvidia: `<svg viewBox="0 0 24 24" width="20" height="20"><rect x="2" y="4" width="20" height="16" rx="4" fill="#76B900"/><path d="M7 14c1.5-3.2 4.3-4.6 7.5-3.8 1.5.4 2.4 1.6 2.5 2.8-.9-.8-2-1.1-3.2-.8-1.8.4-3 1.7-3.4 3.3C9 15.2 7.8 14.8 7 14z" fill="#fff"/></svg>`,
+    together: `<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="9" cy="12" r="5" fill="#0F6FFF" opacity=".88"/><circle cx="15" cy="12" r="5" fill="#22C55E" opacity=".78"/></svg>`,
+    fireworks: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#F97316" stroke-width="2" stroke-linecap="round"><path d="M12 3v5M12 16v5M4.5 7.5l3.5 2M16 14.5l3.5 2M19.5 7.5l-3.5 2M8 14.5l-3.5 2"/><circle cx="12" cy="12" r="2" fill="#F97316"/></svg>`,
+    cerebras: `<svg viewBox="0 0 24 24" width="20" height="20"><rect x="3" y="3" width="18" height="18" rx="5" fill="#FF5A1F"/><path d="M7 12h10M12 7v10" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2" fill="#fff"/></svg>`,
+    sambanova: `<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 16 10 6l4 7 6-9" fill="none" stroke="#EA580C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    cohere: `<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="9" cy="9" r="4" fill="#39594D"/><circle cx="16" cy="10" r="3" fill="#D18EE2"/><rect x="6" y="14" width="12" height="5" rx="2.5" fill="#FF7759"/></svg>`,
+    siliconflow: `<svg viewBox="0 0 24 24" width="20" height="20"><rect x="4" y="4" width="16" height="16" rx="4" fill="#5B21B6"/><path d="M8 9h8M8 12h5M8 15h8" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>`,
+    nebius: `<svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 17V7l7 10 7-10v10" fill="none" stroke="#0EA5E9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    hyperbolic: `<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 6c5 6 11 6 16 0M4 18c5-6 11-6 16 0" fill="none" stroke="#6366F1" stroke-width="2.3" stroke-linecap="round"/></svg>`,
+    deepinfra: `<svg viewBox="0 0 24 24" width="20" height="20"><rect x="3" y="5" width="18" height="4.5" rx="2" fill="#2563EB"/><rect x="3" y="10.5" width="14" height="4.5" rx="2" fill="#3B82F6"/><rect x="3" y="16" width="10" height="3.5" rx="1.7" fill="#60A5FA"/></svg>`,
+    novita: `<svg viewBox="0 0 24 24" width="20" height="20"><polygon points="12,3 21,19 3,19" fill="#10B981"/><polygon points="12,9 16.5,17 7.5,17" fill="#fff"/></svg>`,
+    ghmodels: `<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="9.5" fill="#24292F"/><path d="M9 17.5v-2.2c-2 .4-2.5-.9-2.5-.9-.3-.8-.8-1-.8-1-.7-.5.1-.5.1-.5.7.1 1.1.8 1.1.8.6 1.1 1.7.8 2.1.6.1-.5.3-.8.5-1-1.7-.2-3.4-.8-3.4-3.7 0-.8.3-1.5.8-2-.1-.2-.3-1 .1-2 0 0 .6-.2 2 .8a6.8 6.8 0 0 1 3.6 0c1.4-1 2-.8 2-.8.4 1 .2 1.8.1 2 .5.5.8 1.2.8 2 0 2.9-1.7 3.5-3.4 3.7.3.2.5.7.5 1.5v2.3" fill="none" stroke="#fff" stroke-width="1.2"/></svg>`,
+    azure: `<svg viewBox="0 0 24 24" width="20" height="20"><path d="M13 3 4 19h5l5.5-9.5L18 19h2L13 3z" fill="#0078D4"/></svg>`,
+    lmstudio: `<svg viewBox="0 0 24 24" width="20" height="20"><rect x="3" y="4" width="18" height="16" rx="4" fill="#4F46E5"/><path d="M8 9v6h4M14 9l3 3-3 3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
     custom: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#1A73E8" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>`,
     youtube: `<svg viewBox="0 0 24 24" width="22" height="22"><rect x="2" y="5" width="20" height="14" rx="4" fill="#FF0000"/><path d="m10 9 5.5 3-5.5 3V9z" fill="#fff"/></svg>`,
     gdrive: `<svg viewBox="0 0 24 24" width="22" height="22"><path d="M8.2 3h7.6l6.2 10.7-3.8 6.6H5.8L2 13.7 8.2 3z" fill="none"/><path d="M8.2 3h7.6l6.2 10.7h-7.6L8.2 3z" fill="#FBBC05"/><path d="M8.2 3 2 13.7l3.8 6.6L12 9.6 8.2 3z" fill="#34A853"/><path d="M14.4 13.7H22l-3.8 6.6H5.8l3.8-6.6h4.8z" fill="#4285F4"/></svg>`,
@@ -55,8 +69,31 @@
     { key: "fal", name: "Fal.ai", hint: "LTX, Kling, Flux", base: "https://fal.run", model: "fal-ai/ltx-video" },
     { key: "replicate", name: "Replicate", hint: "Video & image", base: "https://api.replicate.com/v1", model: "wan-ai/wan2.1" },
     { key: "ollama", name: "Ollama Local", hint: "Self-hosted", base: "http://127.0.0.1:11434/v1", model: "llama3.2" },
+    { key: "nvidia", name: "NVIDIA NIM", hint: "Free GPU models", base: "https://integrate.api.nvidia.com/v1", model: "meta/llama-3.3-70b-instruct" },
+    { key: "together", name: "Together AI", hint: "Fast open LLMs", base: "https://api.together.xyz/v1", model: "meta-llama/Llama-3.3-70B-Instruct-Turbo" },
+    { key: "fireworks", name: "Fireworks AI", hint: "Ultra-fast inference", base: "https://api.fireworks.ai/inference/v1", model: "accounts/fireworks/models/llama-v3p3-70b-instruct" },
+    { key: "cerebras", name: "Cerebras", hint: "2000+ tok/sec", base: "https://api.cerebras.ai/v1", model: "llama-3.3-70b" },
+    { key: "sambanova", name: "SambaNova", hint: "Free fast Llama", base: "https://api.sambanova.ai/v1", model: "Meta-Llama-3.3-70B-Instruct" },
+    { key: "cohere", name: "Cohere", hint: "Command R/A", base: "https://api.cohere.com/compatibility/v1", model: "command-r-plus" },
+    { key: "siliconflow", name: "SiliconFlow", hint: "Qwen, DeepSeek", base: "https://api.siliconflow.cn/v1", model: "Qwen/Qwen2.5-72B-Instruct" },
+    { key: "nebius", name: "Nebius Studio", hint: "Open weights EU", base: "https://api.studio.nebius.ai/v1", model: "meta-llama/Meta-Llama-3.1-70B-Instruct" },
+    { key: "hyperbolic", name: "Hyperbolic", hint: "Affordable GPUs", base: "https://api.hyperbolic.xyz/v1", model: "meta-llama/Llama-3.3-70B-Instruct" },
+    { key: "deepinfra", name: "DeepInfra", hint: "Fast serverless", base: "https://api.deepinfra.com/v1/openai", model: "meta-llama/Llama-3.3-70B-Instruct" },
+    { key: "novita", name: "Novita AI", hint: "LLM + media", base: "https://api.novita.ai/v3/openai", model: "meta-llama/llama-3.3-70b-instruct" },
+    { key: "ghmodels", name: "GitHub Models", hint: "Free w/ GH PAT", base: "https://models.inference.ai.azure.com", model: "gpt-4o-mini" },
+    { key: "azure", name: "Azure OpenAI", hint: "Enterprise GPT", base: "https://YOUR_RESOURCE.openai.azure.com/openai/v1", model: "gpt-4o-mini" },
+    { key: "lmstudio", name: "LM Studio", hint: "Local desktop", base: "http://127.0.0.1:1234/v1", model: "local-model" },
     { key: "custom", name: "Custom Provider", hint: "Any OpenAI URL", base: "", model: "" },
   ];
+
+  const QUICK_MODELS = {
+    gemini: ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.7-flash", "gemini-3.8-flash"],
+    groq: ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "qwen-qwq-32b", "deepseek-r1-distill-llama-70b"],
+    openrouter: ["meta-llama/llama-3.3-70b-instruct:free", "google/gemini-2.0-flash-exp:free", "deepseek/deepseek-r1:free", "qwen/qwen3-235b-a22b:free"],
+    openai: ["gpt-4o-mini", "gpt-4.1-mini", "gpt-4.1", "gpt-4o"],
+    deepseek: ["deepseek-chat", "deepseek-reasoner"],
+    default: [],
+  };
 
   const PANE_LABELS = {
     chat: "Chat Studio",
@@ -106,6 +143,119 @@
 
   let activeDesignPreset = "";
   let designFilter = "all";
+  let activeRunPoller = null;
+
+  function stopRunPoller() {
+    if (activeRunPoller) {
+      clearInterval(activeRunPoller);
+      activeRunPoller = null;
+    }
+  }
+
+  function findGeminiKey() {
+    const ks = loadKeys();
+    const hit = ks.items.find((x) => /gemini|generativelanguage\.googleapis/i.test(`${x.name} ${x.base_url}`));
+    return hit ? hit.api_key : "";
+  }
+
+  function renderSidebarGift() {
+    const slot = $("sidebarGiftSlot");
+    if (!slot) return;
+    const ads = CFG.ads || {};
+    if (ads.allowPopunders === true) return; // Strict safety gate: never render popunders
+    const href = ads.sidebarGiftUrl || "";
+    const label = ads.sidebarGiftLabel || "Bonus · Creator Perks";
+    const inner = `<div class="sb-gift-ico" aria-hidden="true">🎁</div><div><strong>${esc(label)}</strong><span>Family-safe · No popunders</span></div>`;
+    if (href && /^https:\/\//i.test(href)) {
+      slot.innerHTML = `<a href="${esc(href)}" target="_blank" rel="noopener sponsored" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;width:100%">${inner}</a>`;
+    } else {
+      slot.innerHTML = inner;
+      slot.title = "Family-safe partner slot ready in config.js (ads.sidebarGiftUrl)";
+    }
+  }
+
+  function msgAdHtml() {
+    const ads = CFG.ads || {};
+    if (ads.allowPopunders === true) return "";
+    const label = ads.messageSponsorLabel || "Sponsored · Family-Safe Partner Slot";
+    const href = ads.messageSponsorUrl || "";
+    if (href && /^https:\/\//i.test(href)) {
+      return `<a class="msg-ad-slot" href="${esc(href)}" target="_blank" rel="noopener sponsored"><span>${esc(label)}</span><span class="ad-tag">Ad</span></a>`;
+    }
+    return `<div class="msg-ad-slot"><span>${esc(label)}</span><span class="ad-tag">Safe Slot</span></div>`;
+  }
+
+  function renderChatModelSwitcher() {
+    const sel = $("chatModelSelect");
+    if (!sel) return;
+    const ks = loadKeys();
+    if (!ks.items.length) {
+      sel.innerHTML = `<option value="">Model: Add API Key</option>`;
+      return;
+    }
+    const active = ks.items.find((x) => x.id === ks.activeId) || ks.items[0];
+    const opts = [];
+    ks.items.forEach((p) => {
+      opts.push(`<option value="prov::${esc(p.id)}" ${p.id === active.id ? "selected" : ""}>${esc(p.name)} · ${esc(p.model_id)}</option>`);
+    });
+    const low = `${active.name} ${active.base_url}`.toLowerCase();
+    const bucket = low.includes("gemini") || low.includes("googleapis") ? "gemini"
+      : low.includes("groq") ? "groq"
+      : low.includes("openrouter") ? "openrouter"
+      : low.includes("openai.com") ? "openai"
+      : low.includes("deepseek") ? "deepseek" : "default";
+    (QUICK_MODELS[bucket] || []).forEach((m) => {
+      if (m !== active.model_id) {
+        opts.push(`<option value="mdl::${esc(m)}">↳ ${esc(active.name)} · ${esc(m)}</option>`);
+      }
+    });
+    sel.innerHTML = opts.join("");
+  }
+
+  async function startCloudProgressPoll(cardEl, fallbackUrl) {
+    stopRunPoller();
+    const badge = cardEl.querySelector(".pg-badge");
+    const fill = cardEl.querySelector(".progress-fill");
+    const stepEl = cardEl.querySelector(".progress-step");
+    const linkEl = cardEl.querySelector(".pg-link");
+    let ticks = 0;
+
+    const tick = async () => {
+      ticks += 1;
+      if (ticks > 90) { stopRunPoller(); return; }
+      try {
+        const idToken = await getFirebaseIdToken();
+        if (!idToken) return;
+        const r = await fetch(`${API_BASE}/api/jobs?action=runs`, {
+          headers: { Authorization: `Bearer ${idToken}` },
+        });
+        if (!r.ok) return;
+        const d = await r.json();
+        const run = (d.runs || [])[0];
+        if (!run) return;
+        const pct = Number(run.progress_pct || 15);
+        if (fill) fill.style.width = `${pct}%`;
+        if (stepEl) stepEl.textContent = `${pct}% · ${run.current_step || run.status}`;
+        if (linkEl && run.html_url) linkEl.href = run.html_url;
+        if (badge) {
+          badge.textContent = run.status === "completed" ? (run.conclusion === "success" ? "Completed" : run.conclusion || "Done") : (run.status === "queued" ? "Queued" : "Rendering…");
+          badge.className = `pg-badge ${run.conclusion === "success" ? "pill-ok" : (run.status === "completed" ? "pill-warn" : "pill-idle")}`;
+        }
+        if (run.status === "completed") {
+          stopRunPoller();
+          if (run.conclusion === "success") {
+            await loadLatestVideo();
+            renderLibrary();
+            appendMsg("assistant", "Video cloud render **100% complete** ho gaya! Niche preview dekh sakte ho:", ["cloud_done"], latestVideo);
+          }
+        }
+      } catch {}
+    };
+
+    if (linkEl && fallbackUrl) linkEl.href = fallbackUrl;
+    setTimeout(tick, 2500);
+    activeRunPoller = setInterval(tick, 10000);
+  }
 
   let fbAuth = null;
   let fbDb = null;
@@ -164,6 +314,7 @@
   }
 
   function wipeSessionUI() {
+    stopRunPoller();
     Object.keys(platTokens).forEach((k) => { platTokens[k] = ""; });
     chatHistory = [];
     latestVideo = null;
@@ -295,6 +446,8 @@
     renderDesigns();
     renderProviderBrands();
     renderSavedProviders();
+    renderChatModelSwitcher();
+    renderSidebarGift();
     renderPlatforms();
     renderChannelRules();
     renderSchedules();
@@ -425,6 +578,7 @@
       cur.activeId = b.dataset.id;
       saveKeys(cur);
       renderSavedProviders();
+      renderChatModelSwitcher();
     }));
     box.querySelectorAll(".del-prov-btn").forEach((b) => b.addEventListener("click", () => {
       const cur = loadKeys();
@@ -432,6 +586,7 @@
       if (cur.activeId === b.dataset.id) cur.activeId = cur.items[0]?.id || "";
       saveKeys(cur);
       renderSavedProviders();
+      renderChatModelSwitcher();
     }));
   }
 
@@ -719,7 +874,57 @@
           </div>
         </div>`;
     }
-    row.innerHTML = `${toolHtml}<div class="bubble">${esc(text).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\n/g, "<br/>")}${extraHtml}${videoHtml}</div>`;
+    const isAssistant = role === "assistant";
+    const ttsHtml = isAssistant
+      ? `<div class="tts-row"><button type="button" class="tts-btn" data-tts="1">🔊 Listen (Human Voice)</button><span class="tts-status muted-mono"></span></div>`
+      : "";
+    const adHtml = isAssistant ? msgAdHtml() : "";
+    row.innerHTML = `${toolHtml}<div class="bubble">${esc(text).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\n/g, "<br/>")}${extraHtml}${videoHtml}${ttsHtml}${adHtml}</div>`;
+    row.querySelectorAll(".tts-btn").forEach((btn) => btn.addEventListener("click", async () => {
+      const stat = row.querySelector(".tts-status");
+      const gemKey = findGeminiKey();
+      if (!gemKey) {
+        if (stat) stat.textContent = "Human emotional voice ke liye AI Providers mein Gemini API key add karo.";
+        return;
+      }
+      const idToken = await getFirebaseIdToken();
+      if (!idToken) { if (stat) stat.textContent = "Sign in with Google/Email first."; return; }
+      btn.disabled = true;
+      btn.textContent = "Generating voice…";
+      if (stat) stat.textContent = "";
+      try {
+        const tr = await fetch(`${API_BASE}/api/tts`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+          body: JSON.stringify({
+            text,
+            api_key: gemKey,
+            voice_name: $("chatVoice")?.value || "Puck",
+            mood: $("chatMood")?.value || "warm",
+            lang: "hi",
+          }),
+        });
+        const td = await tr.json();
+        if (!tr.ok || !td.ok || !td.audio_base64) {
+          if (stat) stat.textContent = td.message || td.error || `HTTP ${tr.status}`;
+        } else {
+          const oldAudio = row.querySelector(".tts-inline-audio");
+          if (oldAudio) oldAudio.remove();
+          const audio = document.createElement("audio");
+          audio.className = "tts-inline-audio";
+          audio.controls = true;
+          audio.autoplay = true;
+          audio.src = `data:${td.mimeType || "audio/wav"};base64,${td.audio_base64}`;
+          row.querySelector(".tts-row")?.appendChild(audio);
+          if (stat) stat.textContent = `${td.engine} · ${td.voice}`;
+        }
+      } catch (e) {
+        if (stat) stat.textContent = e.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🔊 Listen (Human Voice)";
+      }
+    }));
     row.querySelectorAll(".goto-providers-btn").forEach((b) => b.addEventListener("click", () => {
       switchPane("providers");
       $("cpKey")?.focus();
@@ -863,10 +1068,24 @@
         } else if (c.name === "create_video_job") {
           const ok = Boolean(c.result?.ok);
           const url = d.actions_url || ACTIONS_URL;
-          extraHtml += `<div class="msg-action-row">
-            <span class="${ok ? "pill-ok" : "pill-warn"}">${ok ? "GitHub Actions Triggered" : "Manual Trigger Ready"}</span>
-            <a class="btn-tonal" href="${esc(url)}" target="_blank" rel="noopener">Open GitHub Actions</a>
+          const pgId = `pg-${Date.now()}`;
+          extraHtml += `<div id="${pgId}" class="progress-card">
+            <div class="progress-head">
+              <span>${ok ? "Cloud Video Render Live" : "Manual Cloud Render Ready"}</span>
+              <span class="pg-badge ${ok ? "pill-ok" : "pill-warn"}">${ok ? "Queued" : "Manual Trigger"}</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" style="width:${ok ? "10" : "0"}%"></div></div>
+            <div class="progress-step">${ok ? "10% · Waiting for GitHub Actions runner…" : "Set GITHUB_DISPATCH_TOKEN or click Open GitHub Actions."}</div>
+            <div class="msg-action-row">
+              <a class="btn-tonal pg-link" href="${esc(url)}" target="_blank" rel="noopener">Open GitHub Actions</a>
+            </div>
           </div>`;
+          if (ok) {
+            setTimeout(() => {
+              const card = $(pgId);
+              if (card) startCloudProgressPoll(card, url);
+            }, 80);
+          }
         }
       }
 
@@ -953,6 +1172,26 @@
     });
     document.querySelectorAll(".sb-item").forEach((b) => b.addEventListener("click", () => switchPane(b.dataset.pane)));
 
+    $("chatModelSelect")?.addEventListener("change", () => {
+      const val = $("chatModelSelect").value;
+      if (!val) return;
+      const cur = loadKeys();
+      if (val.startsWith("prov::")) {
+        cur.activeId = val.slice(6);
+        saveKeys(cur);
+        renderSavedProviders();
+        renderChatModelSwitcher();
+      } else if (val.startsWith("mdl::")) {
+        const hit = cur.items.find((x) => x.id === cur.activeId) || cur.items[0];
+        if (hit) {
+          hit.model_id = val.slice(5);
+          saveKeys(cur);
+          renderSavedProviders();
+          renderChatModelSwitcher();
+        }
+      }
+    });
+
     $("clearDesignBtn")?.addEventListener("click", () => {
       activeDesignPreset = "";
       $("activeDesignBar")?.classList.add("hidden");
@@ -1024,6 +1263,7 @@
       $("cpKey").value = "";
       $("cpStatus").textContent = `Saved privately for ${currentUser.sub} (${maskKey(api_key)}) & set active!`;
       renderSavedProviders();
+      renderChatModelSwitcher();
     });
 
     $("channelRuleForm")?.addEventListener("submit", (e) => {
