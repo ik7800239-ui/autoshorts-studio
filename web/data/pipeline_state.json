@@ -1,7 +1,51 @@
 {
-  "updated_at": "2027-01-02T14:37:26.995863+00:00",
+  "updated_at": "2027-01-02T16:24:01.265294+00:00",
   "pipeline_status": "AWAITING_APPROVAL",
   "videos": [
+    {
+      "job_id": "20270102_162326_hi_top-3-ai-3d-engines",
+      "title": "Top 3 AI 3D Engines Game Changer! 🚀 #shorts",
+      "lang": "hi",
+      "theme": "dark_neon",
+      "status": "awaiting_approval",
+      "upload_mode": "preview_approve",
+      "platforms": {
+        "youtube": {
+          "ok": false,
+          "skipped": true,
+          "reason": "awaiting_approval / dry_run"
+        }
+      },
+      "repo": "Top 3 AI 3D Engines",
+      "stars": 0,
+      "url": "",
+      "emotion_mood": "Energetic & Natural",
+      "qa_report": {
+        "qa_passed": true,
+        "hook_score": 92,
+        "policy_notes": "Clean, original educational tech content",
+        "seo_title_yt": "Top 3 AI 3D Engines Game Changer! 🚀 #shorts",
+        "caption_ig_fb": "Are you still wasting hours on traditional 3D modeling? These top 3 AI 3D engines will completely change the game! Save this reel and try them out. #AI3D #TechTrends #3DModeling #ArtificialIntelligence #FutureTech",
+        "caption_tiktok": "Top 3 AI 3D engines you need to know right now! #ai3d #gamedev #techhacks #future",
+        "thumbnail_headline": "TOP 3 AI 3D",
+        "refined_voice_script": "Kya aap abhi bhi traditional 3D modeling mein ghante waste kar rahe ho? Stop right now! AI 3D engines ne game poora badal diya hai... Pehle number par hai World Labs, jo real-time 3D worlds ko web pe stream karta hai! Doosre pe, Claude for Shader Programming aur game dev, jisse complex 3D shaders seconds mein bante hain. Aur teesre hain fast AI 3D printing generators! Bas simple text prompt do aur high-detail 3D assets ready... Follow karo aisi hi viral AI updates ke liye!",
+        "model_used": "gemini-3.5-flash-lite",
+        "flagged_terms": []
+      },
+      "voice_engine": "gemini-3.8-flash-tts",
+      "duration": 28.94,
+      "voice_script": "Kya aap abhi bhi traditional 3D modeling mein ghante waste kar rahe ho? Stop right now! AI 3D engines ne game poora badal diya hai... Pehle number par hai World Labs, jo real-time 3D worlds ko web pe stream karta hai! Doosre pe, Claude for Shader Programming aur game dev, jisse complex 3D shaders seconds mein bante hain. Aur teesre hain fast AI 3D printing generators! Bas simple text prompt do aur high-detail 3D assets ready... Follow karo aisi hi viral AI updates ke liye!",
+      "created_at": "2027-01-02T16:23:26.325190+00:00",
+      "video_web_path": "media/20270102_162326_hi_top-3-ai-3d-engines.mp4",
+      "poster_web_path": "media/20270102_162326_hi_top-3-ai-3d-engines.jpg",
+      "audio_web_path": "media/latest_voice.wav",
+      "youtube": {
+        "ok": false,
+        "skipped": true,
+        "reason": "awaiting_approval / dry_run"
+      },
+      "drive_url": ""
+    },
     {
       "job_id": "20270102_143638_hi_goku-vs-jiren-epic-clash",
       "title": "Goku vs Jiren Hindi Me! 🔥 #shorts",
