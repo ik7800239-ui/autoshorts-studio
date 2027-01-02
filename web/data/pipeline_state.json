@@ -1,7 +1,56 @@
 {
-  "updated_at": "2027-01-02T09:28:18.666153+00:00",
+  "updated_at": "2027-01-02T10:45:43.124350+00:00",
   "pipeline_status": "AWAITING_APPROVAL",
   "videos": [
+    {
+      "job_id": "20270102_104501_en_autoshorts-studio-ai-pow",
+      "title": "Generate AI Shorts in Seconds! 🚀 #shorts",
+      "lang": "en",
+      "theme": "light_blueprint",
+      "status": "awaiting_approval",
+      "upload_mode": "preview_approve",
+      "platforms": {
+        "instagram": {
+          "ok": false,
+          "skipped": true,
+          "reason": "awaiting_approval / dry_run"
+        },
+        "youtube": {
+          "ok": false,
+          "skipped": true,
+          "reason": "awaiting_approval / dry_run"
+        }
+      },
+      "repo": "AutoShorts Studio - AI powered short video generator tool pr",
+      "stars": 0,
+      "url": "https://github.com/topics/ai-agents",
+      "emotion_mood": "Energetic & Excited",
+      "qa_report": {
+        "qa_passed": true,
+        "hook_score": 95,
+        "policy_notes": "Clean, original educational tech content with no fabricated metrics.",
+        "seo_title_yt": "Generate AI Shorts in Seconds! 🚀 #shorts",
+        "caption_ig_fb": "Stop wasting hours editing vertical videos manually. Let AI do the heavy lifting for you! 🤖✨\n\n#AutoShorts #ContentCreator #AItools #VideoEditing #TechHacks",
+        "caption_tiktok": "Make AI shorts instantly 🚀 #autoshorts #aitech #contentcreator #coding",
+        "thumbnail_headline": "AI SHORTS IN SECONDS",
+        "refined_voice_script": "Stop wasting hours editing vertical videos manually. [gasps] AutoShorts Studio does the heavy lifting for you using advanced AI. [chuckles] Seriously, it generates ready-to-post short videos in seconds. [pause] Just clone the repo, let the automation script run, and boom—your viral content is ready. Try it today and scale your channel on autopilot!",
+        "model_used": "gemini-3.5-flash-lite",
+        "flagged_terms": []
+      },
+      "voice_engine": "gemini-3.8-flash-tts",
+      "duration": 54.14,
+      "voice_script": "Stop wasting hours editing vertical videos manually. [gasps] AutoShorts Studio does the heavy lifting for you using advanced AI. [chuckles] Seriously, it generates ready-to-post short videos in seconds. [pause] Just clone the repo, let the automation script run, and boom—your viral content is ready. Try it today and scale your channel on autopilot!",
+      "created_at": "2027-01-02T10:45:01.903311+00:00",
+      "video_web_path": "media/latest_short.mp4",
+      "poster_web_path": "media/latest_poster.jpg",
+      "audio_web_path": "media/latest_voice.wav",
+      "youtube": {
+        "ok": false,
+        "skipped": true,
+        "reason": "awaiting_approval / dry_run"
+      },
+      "drive_url": ""
+    },
     {
       "job_id": "20270102_092742_hi_ask-hn-what-tools-are-yo",
       "title": "Stop AI Vendor Lock-in! 🔒 #shorts",
