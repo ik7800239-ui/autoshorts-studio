@@ -1,7 +1,56 @@
 {
-  "updated_at": "2027-01-02T12:37:14.174470+00:00",
+  "updated_at": "2027-01-02T12:47:40.377834+00:00",
   "pipeline_status": "AWAITING_APPROVAL",
   "videos": [
+    {
+      "job_id": "20270102_124615_hi_ek-funny-roblox-kahani-j",
+      "title": "Noob vs Pro: Roblox Server Trolling! 😭 #shorts",
+      "lang": "hi",
+      "theme": "dark_neon",
+      "status": "awaiting_approval",
+      "upload_mode": "preview_approve",
+      "platforms": {
+        "youtube": {
+          "ok": false,
+          "skipped": true,
+          "reason": "awaiting_approval / dry_run"
+        },
+        "instagram": {
+          "ok": false,
+          "skipped": true,
+          "reason": "awaiting_approval / dry_run"
+        }
+      },
+      "repo": "Ek funny Roblox kahani jisme noob player pro banne ki koshis",
+      "stars": 0,
+      "url": "https://github.com/topics/ai-agents",
+      "emotion_mood": "Warm & Humorous",
+      "qa_report": {
+        "qa_passed": true,
+        "hook_score": 92,
+        "policy_notes": "Clean, original gaming and AI tech comedy content",
+        "seo_title_yt": "Noob vs Pro: Roblox Server Trolling! 😭 #shorts",
+        "caption_ig_fb": "Jab noob player ne socha woh pro banega, tab AI agents ne game hi palat diya! 💀 Full comedy dekho aur batao kiske sath aisa hua hai. #Roblox #GamingComedy #NoobVsPro #AI #Shorts",
+        "caption_tiktok": "Noob ban gaya pro? Server ne khula mazak bana diya! 😭 #Roblox #Gaming #AIComedy #Shorts",
+        "thumbnail_headline": "NOOB TO PRO?!",
+        "refined_voice_script": "Sochlo [chuckles] ek noob player game mein aaya. Pro banne chala tha, [pause] par server ne aisi trolling ki ki rona aa jaye! [excited] Aur jante ho? Ye pura drama AI agents ne script kiya hai! Pure comedy ka maza lo [chuckles] aur dekho kaise sabne mazak bana diya! [gasps] Sachi mein epic tha!",
+        "model_used": "gemini-3.5-flash-lite",
+        "flagged_terms": []
+      },
+      "voice_engine": "gemini-3.8-flash-tts",
+      "duration": 55.86,
+      "voice_script": "Sochlo [chuckles] ek noob player game mein aaya. Pro banne chala tha, [pause] par server ne aisi trolling ki ki rona aa jaye! [excited] Aur jante ho? Ye pura drama AI agents ne script kiya hai! Pure comedy ka maza lo [chuckles] aur dekho kaise sabne mazak bana diya! [gasps] Sachi mein epic tha!",
+      "created_at": "2027-01-02T12:46:15.818668+00:00",
+      "video_web_path": "media/latest_short.mp4",
+      "poster_web_path": "media/latest_poster.jpg",
+      "audio_web_path": "media/latest_voice.wav",
+      "youtube": {
+        "ok": false,
+        "skipped": true,
+        "reason": "awaiting_approval / dry_run"
+      },
+      "drive_url": ""
+    },
     {
       "job_id": "20270102_123640_hi_bangy",
       "title": "Build AI Agents Instantly Without Coding! #shorts",
