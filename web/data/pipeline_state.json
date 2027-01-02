@@ -1,7 +1,53 @@
 {
-  "updated_at": "2027-01-02T16:43:17.024018+00:00",
+  "updated_at": "2027-01-02T17:02:06.993580+00:00",
   "pipeline_status": "AWAITING_APPROVAL",
   "videos": [
+    {
+      "job_id": "20270102_170103_hi_james-webb-telescope-dee",
+      "title": "JWST Ne 5 Saal Me Kya Badal Diya? 🤯 #shorts",
+      "lang": "hi",
+      "theme": "dark_neon",
+      "video_mode": "stock_broll",
+      "design_preset": "",
+      "status": "awaiting_approval",
+      "upload_mode": "preview_approve",
+      "platforms": {
+        "youtube": {
+          "ok": false,
+          "skipped": true,
+          "reason": "awaiting_approval / dry_run"
+        }
+      },
+      "repo": "James Webb Telescope Deep Space",
+      "stars": 0,
+      "url": "",
+      "emotion_mood": "Cinematic & Mind-blowing",
+      "qa_report": {
+        "qa_passed": true,
+        "hook_score": 95,
+        "policy_notes": "Clean, original educational tech content with high engagement optimization",
+        "seo_title_yt": "JWST Ne 5 Saal Me Kya Badal Diya? 🤯 #shorts",
+        "caption_ig_fb": "James Webb Space Telescope ne universe ke baare me humari soch hi badal di hai! 🌌 Abhi haal hi me isne ek early galaxy me do mysterious 'Red Eyes' dhoondh nikale hain. Kya aapko lagta hai hum akele hain? Comments me batao! 👇\n\n#JWST #SpaceDiscoveries #ScienceFacts #Universe #Shorts",
+        "caption_tiktok": "JWST just changed everything we know about space! 🔭✨ #JWST #SpaceTok #ScienceFacts #Universe",
+        "thumbnail_headline": "5 SAAL: SAB BADAL GAYA",
+        "refined_voice_script": "Suno yaar... kya aapko pata hai ki James Webb Space Telescope ko space me orbit karte hue poore paanch saal ho chuke hain? Aur in paanch saalon mein isne space aur time ke baare mein humari saari soch hi badal kar rakh di hai! Abhi haal hi mein, isne ek early galaxy ke andar do mysterious 'Red Eyes' bhi dhoondh nikale hain. Matlab... universe ke raaz abhi bhi humse chuphe hain, aur yeh telescope ek-ek karke sabhi se parda hata raha hai!",
+        "model_used": "gemini-3.5-flash-lite",
+        "flagged_terms": []
+      },
+      "voice_engine": "gemini-3.8-flash-tts",
+      "duration": 23.62,
+      "voice_script": "Suno yaar... kya aapko pata hai ki James Webb Space Telescope ko space me orbit karte hue poore paanch saal ho chuke hain? Aur in paanch saalon mein isne space aur time ke baare mein humari saari soch hi badal kar rakh di hai! Abhi haal hi mein, isne ek early galaxy ke andar do mysterious 'Red Eyes' bhi dhoondh nikale hain. Matlab... universe ke raaz abhi bhi humse chuphe hain, aur yeh telescope ek-ek karke sabhi se parda hata raha hai!",
+      "created_at": "2027-01-02T17:01:03.408264+00:00",
+      "video_web_path": "media/20270102_170103_hi_james-webb-telescope-dee.mp4",
+      "poster_web_path": "media/20270102_170103_hi_james-webb-telescope-dee.jpg",
+      "audio_web_path": "media/latest_voice.wav",
+      "youtube": {
+        "ok": false,
+        "skipped": true,
+        "reason": "awaiting_approval / dry_run"
+      },
+      "drive_url": ""
+    },
     {
       "job_id": "20270102_164229_hi_next-gen-video-editing-a",
       "title": "Edit Like Apple Keynote! 🚀 Next-Gen Video Editing #shorts",
