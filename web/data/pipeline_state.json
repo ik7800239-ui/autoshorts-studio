@@ -1,7 +1,51 @@
 {
-  "updated_at": "2027-01-02T13:31:31.449754+00:00",
+  "updated_at": "2027-01-02T14:37:26.995863+00:00",
   "pipeline_status": "AWAITING_APPROVAL",
   "videos": [
+    {
+      "job_id": "20270102_143638_hi_goku-vs-jiren-epic-clash",
+      "title": "Goku vs Jiren Hindi Me! 🔥 #shorts",
+      "lang": "hi",
+      "theme": "light_blueprint",
+      "status": "awaiting_approval",
+      "upload_mode": "preview_approve",
+      "platforms": {
+        "youtube": {
+          "ok": false,
+          "skipped": true,
+          "reason": "awaiting_approval / dry_run"
+        }
+      },
+      "repo": "Goku vs Jiren Epic Clash in Hindi",
+      "stars": 0,
+      "url": "",
+      "emotion_mood": "Energetic & Natural",
+      "qa_report": {
+        "qa_passed": true,
+        "hook_score": 95,
+        "policy_notes": "Clean anime review and discussion content compliant with platform guidelines",
+        "seo_title_yt": "Goku vs Jiren Hindi Me! 🔥 #shorts",
+        "caption_ig_fb": "Jab Ultra Instinct Goku ne apni sari taqat lagayi, toh sabhi dekhte reh gaye! 🤯 Kaun jeeta yeh epic muqabla? Comment me batao! #GokuVsJiren #DragonBallSuper #AnimeHindi #UltraInstinct #EpicFight",
+        "caption_tiktok": "Goku vs Jiren ki sabse dangerous fight! 🔥 #AnimeHindi #Goku #DragonBall #Fyp",
+        "thumbnail_headline": "GOKU VS JIREN",
+        "refined_voice_script": "Kya aapne dekha Goku aur Jiren ka sabse dangerous muqabla? Jab Ultra Instinct Goku ne apni sari taqat lagayi... toh pura arena hil gaya! Agar aapko bhi yeh epic fight Hindi me pasand hai, toh video ko end tak zaroor dekho. Kaun jitega is maha-muqabale me? Comment karke batao, aur aisi aur amazing anime videos ke liye follow karna mat bhoolna!",
+        "model_used": "gemini-3.5-flash-lite",
+        "flagged_terms": []
+      },
+      "voice_engine": "gemini-3.8-flash-tts",
+      "duration": 19.7,
+      "voice_script": "Kya aapne dekha Goku aur Jiren ka sabse dangerous muqabla? Jab Ultra Instinct Goku ne apni sari taqat lagayi... toh pura arena hil gaya! Agar aapko bhi yeh epic fight Hindi me pasand hai, toh video ko end tak zaroor dekho. Kaun jitega is maha-muqabale me? Comment karke batao, aur aisi aur amazing anime videos ke liye follow karna mat bhoolna!",
+      "created_at": "2027-01-02T14:36:38.525097+00:00",
+      "video_web_path": "media/20270102_143638_hi_goku-vs-jiren-epic-clash.mp4",
+      "poster_web_path": "media/20270102_143638_hi_goku-vs-jiren-epic-clash.jpg",
+      "audio_web_path": "media/latest_voice.wav",
+      "youtube": {
+        "ok": false,
+        "skipped": true,
+        "reason": "awaiting_approval / dry_run"
+      },
+      "drive_url": ""
+    },
     {
       "job_id": "20270102_133047_hi_antigravity-science-myst",
       "title": "Antigravity Physics Mystery Solved? 🌌 #shorts",
